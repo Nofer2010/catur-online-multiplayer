@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Catur 3D - Chess Arena Online 5D</title>
+  <title>Catur 5D - Chess Arena Online</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#091510" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -11,11 +11,10 @@
   <style>
     :root {
       --bg-dark: #091510;
-      --board-light: #f1ebd9;
-      --board-dark: #1e5a32;
-      --board-border: #3b1703;
+      --board-light: #e2e8f0;
+      --board-dark: #15803d;
+      --board-border: #451a03;
       --gold: #f59e0b;
-      --gold-glow: rgba(245, 158, 11, 0.65);
     }
 
     * {
@@ -28,7 +27,7 @@
     body {
       margin: 0;
       padding: 0;
-      background: radial-gradient(circle at center, #111a2e 0%, #030712 100%);
+      background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
       color: #f8fafc;
       height: 100dvh;
       overflow: hidden;
@@ -38,14 +37,14 @@
 
     /* Efek getar layar (5D Impact saat makan bidak / Skakmat) */
     .shake {
-      animation: screenShake 0.28s cubic-bezier(.36,.07,.19,.97) both;
+      animation: screenShake 0.25s cubic-bezier(.36,.07,.19,.97) both;
     }
 
     @keyframes screenShake {
-      10%, 90% { transform: translate3d(-3px, 1px, 0); }
-      20%, 80% { transform: translate3d(4px, -2px, 0); }
-      30%, 50%, 70% { transform: translate3d(-5px, 2px, 0); }
-      40%, 60% { transform: translate3d(5px, -1px, 0); }
+      10%, 90% { transform: translate3d(-2px, 1px, 0); }
+      20%, 80% { transform: translate3d(3px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 2px, 0); }
+      40%, 60% { transform: translate3d(4px, -1px, 0); }
     }
 
     /* =========================================================
@@ -54,7 +53,7 @@
     .home-screen {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, #14213d 0%, #030712 90%);
+      background: radial-gradient(circle at top, #1e293b 0%, #020617 85%);
       z-index: 40;
       display: flex;
       flex-direction: column;
@@ -72,27 +71,27 @@
     }
 
     .home-card {
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 24px;
       padding: 28px 22px;
       width: 100%;
       max-width: 380px;
-      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(10px);
     }
 
     .home-logo {
-      font-size: 48px;
+      font-size: 46px;
       margin-bottom: 6px;
-      filter: drop-shadow(0 6px 12px rgba(245, 158, 11, 0.5));
+      filter: drop-shadow(0 6px 12px rgba(245, 158, 11, 0.45));
     }
 
     .home-title {
       font-size: 24px;
       font-weight: 900;
       color: var(--gold);
-      letter-spacing: 1.5px;
+      letter-spacing: 1px;
       margin: 0;
     }
 
@@ -241,7 +240,7 @@
       border: none;
     }
 
-    /* Bar Info Lawan */
+    /* Bar Lawan */
     .opponents-bar {
       display: flex;
       justify-content: space-between;
@@ -273,44 +272,42 @@
     }
 
     .captured-strip {
-      font-size: 14px;
+      font-size: 13px;
       letter-spacing: -2px;
       color: #cbd5e1;
       min-height: 18px;
     }
 
     /* =========================================================
-       3D ARENA PERSPEKTIF ISOMETRIK (5D CHESS ARENA)
+       PAPAN CATUR 5D & ANIMASI PERGERAKAN SEMUA BIDAK
        ========================================================= */
     .arena-wrapper {
       flex: 1;
-      perspective: 1100px;
-      perspective-origin: 50% 32%;
+      perspective: 950px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
-      padding: 4px;
+      padding: 8px;
     }
 
     .status-banner {
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.78);
       padding: 5px 14px;
       border-radius: 20px;
       font-size: 12px;
       color: #fde047;
       border: 1px solid rgba(250, 204, 21, 0.35);
-      margin-bottom: 6px;
+      margin-bottom: 10px;
       text-align: center;
       max-width: 94%;
       z-index: 10;
-      box-shadow: 0 6px 15px rgba(0,0,0,0.5);
     }
 
     .status-banner.check-alert {
-      background: rgba(153, 27, 27, 0.95);
+      background: rgba(153, 27, 27, 0.92);
       color: #fecaca;
       border-color: #f87171;
       animation: pulseCheck 0.8s infinite alternate;
@@ -318,207 +315,117 @@
 
     @keyframes pulseCheck {
       from { transform: scale(1); }
-      to { transform: scale(1.03); }
+      to { transform: scale(1.04); }
     }
 
-    /* Wadah Rotasi 3D */
-    .scene-3d {
-      transform-style: preserve-3d;
-      transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: min(90vw, 52dvh);
-      height: min(90vw, 52dvh);
-      margin-bottom: 24px;
-    }
-
-    /* Default View Catur 3D Isometrik */
-    .scene-3d.isometric-view {
-      transform: rotateX(46deg) rotateZ(-16deg);
-    }
-
-    .scene-3d.flipped-view {
-      transform: rotateX(46deg) rotateZ(164deg);
-    }
-
-    /* Papan Catur 3D Ber-Ketebalan */
-    .chess-board-3d {
-      width: 100%;
-      height: 100%;
+    .chess-board-5d {
+      width: min(92vw, 56dvh);
+      height: min(92vw, 56dvh);
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
-      border: 10px solid var(--board-border);
-      border-radius: 12px;
+      border: 8px solid var(--board-border);
+      border-radius: 16px;
+      transform: rotateX(12deg);
       transform-style: preserve-3d;
-      position: relative;
-      background: #0f172a;
       box-shadow:
-        0 15px 35px rgba(0, 0, 0, 0.8),
-        inset 0 0 15px rgba(0, 0, 0, 0.6);
+        0 24px 48px rgba(0, 0, 0, 0.85),
+        0 6px 0 #290e02;
+      position: relative;
+      background: #052e16;
     }
 
-    /* Sisi tebal 3D papan (Base Wood Extrusion) */
-    .chess-board-3d::before {
-      content: '';
-      position: absolute;
-      bottom: -22px;
-      left: -10px;
-      width: calc(100% + 20px);
-      height: 22px;
-      background: #250d02;
-      border-bottom: 2px solid #160701;
-      transform: rotateX(-90deg);
-      transform-origin: bottom;
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.8);
-    }
-
-    .chess-board-3d::after {
-      content: '';
-      position: absolute;
-      top: -10px;
-      right: -22px;
-      width: 22px;
-      height: calc(100% + 20px);
-      background: #1e0901;
-      transform: rotateY(90deg);
-      transform-origin: right;
-    }
-
-    /* Petak Catur 3D */
-    .square-3d {
+    .square {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transform-style: preserve-3d;
-      transition: background-color 0.25s, box-shadow 0.25s;
+      transition: background-color 0.2s;
     }
 
-    .square-3d.light {
-      background: #f1ebd9;
+    .square.light {
+      background: #e2e8f0;
     }
 
-    .square-3d.dark {
-      background: #1a5831;
+    .square.dark {
+      background: #15803d;
     }
 
-    .square-3d.selected {
-      background: #eab308 !important;
-      box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.9);
+    .square.selected {
+      background: rgba(250, 204, 21, 0.75) !important;
+      box-shadow: inset 0 0 10px rgba(217, 119, 6, 0.8);
     }
 
-    .square-3d.last-from {
-      background: rgba(56, 189, 248, 0.55) !important;
+    .square.last-from {
+      background: rgba(56, 189, 248, 0.42) !important;
     }
 
-    .square-3d.last-to {
-      background: rgba(56, 189, 248, 0.8) !important;
+    .square.last-to {
+      background: rgba(56, 189, 248, 0.65) !important;
     }
 
-    .square-3d.king-in-check {
-      background: radial-gradient(circle, #f87171 20%, #b91c1c 90%) !important;
-      box-shadow: 0 0 20px #ef4444;
+    .square.king-in-check {
+      background: radial-gradient(circle, #ef4444 25%, #991b1b 95%) !important;
     }
 
-    /* Dot langkah valid 3D */
-    .move-dot-3d {
-      width: 26%;
-      height: 26%;
+    /* Titik indikator langkah valid */
+    .move-dot {
+      width: 28%;
+      height: 28%;
       border-radius: 50%;
-      background: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.6);
-      transform: translateZ(2px);
+      background: rgba(15, 23, 42, 0.35);
       pointer-events: none;
-      animation: pulseDot 0.8s infinite alternate;
+      animation: dotPop 0.2s ease-out;
     }
 
-    @keyframes pulseDot {
-      from { transform: translateZ(2px) scale(0.9); opacity: 0.75; }
-      to { transform: translateZ(3px) scale(1.15); opacity: 1; }
-    }
-
-    .square-3d.capture-hint::after {
+    .square.capture-hint::after {
       content: '';
       position: absolute;
       inset: 6%;
       border-radius: 50%;
-      border: 3px solid #ef4444;
-      box-shadow: 0 0 10px #ef4444;
-      transform: translateZ(2px);
+      border: 3px solid rgba(239, 68, 68, 0.85);
       pointer-events: none;
     }
 
-    /* =========================================================
-       BIDAK CATUR 3D ISOMETRIK (SHADING, ALAS & BAYANGAN)
-       ========================================================= */
-    .piece-3d {
-      font-size: clamp(26px, 6.2vw, 42px);
+    @keyframes dotPop {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    /* Desain Bidak Catur 5D */
+    .chess-piece {
+      font-size: clamp(24px, 5.5vw, 36px);
       line-height: 1;
-      position: absolute;
-      bottom: 12%;
-      z-index: 5;
+      z-index: 3;
       pointer-events: none;
-      transform-style: preserve-3d;
-      transform: translateZ(4px) rotateX(-22deg);
-      transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
       will-change: transform;
     }
 
-    /* Alas Bundar Bidak 3D */
-    .piece-3d::after {
-      content: '';
-      position: absolute;
-      bottom: -6px;
-      width: 65%;
-      height: 10px;
-      background: rgba(0, 0, 0, 0.45);
-      border-radius: 50%;
-      transform: rotateX(75deg);
-      filter: blur(2px);
-      z-index: -1;
-    }
-
-    /* Bidak Putih (Glow Emas/Ivory) */
-    .piece-3d.white {
+    .chess-piece.white {
       color: #ffffff;
       text-shadow:
-        0 1px 0 #cbd5e1,
         0 2px 0 #94a3b8,
-        0 3px 0 #64748b,
-        0 4px 1px rgba(0,0,0,0.5),
-        0 6px 12px rgba(255,255,255,0.4);
-      -webkit-text-stroke: 1px #0f172a;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+        0 4px 6px rgba(0, 0, 0, 0.75),
+        0 0 2px #0f172a;
+      -webkit-text-stroke: 1px #1e293b;
     }
 
-    /* Bidak Hitam (Glow Onyx/Dark) */
-    .piece-3d.black {
-      color: #1a1a1a;
+    .chess-piece.black {
+      color: #0f172a;
       text-shadow:
-        0 1px 0 #334155,
-        0 2px 0 #1e293b,
-        0 3px 0 #0f172a,
-        0 4px 1px rgba(0,0,0,0.6),
-        0 6px 12px rgba(0,0,0,0.5);
-      -webkit-text-stroke: 0.8px #f1f5f9;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+        0 2px 0 #334155,
+        0 4px 7px rgba(0, 0, 0, 0.75);
+      -webkit-text-stroke: 0.7px #f8fafc;
     }
 
-    /* Saat petak dipilih, bidak terangkat */
-    .square-3d.selected .piece-3d {
-      transform: translateZ(28px) rotateX(-22deg) scale(1.15);
-      filter: drop-shadow(0 14px 16px rgba(245, 158, 11, 0.65));
+    .square.selected .chess-piece {
+      transform: translateY(-6px) scale(1.14);
     }
 
-    /* Klon Bidak Terbang dalam Animasi 3D */
-    .flying-piece-clone-3d {
+    /* Klon Bidak Terbang untuk Animasi Langkah Semua Bidak */
+    .flying-piece-clone {
       position: fixed;
       z-index: 60;
       pointer-events: none;
@@ -526,9 +433,9 @@
       align-items: center;
       justify-content: center;
       transition:
-        transform 0.35s cubic-bezier(0.25, 1, 0.5, 1),
-        opacity 0.35s ease;
-      filter: drop-shadow(0 20px 22px rgba(0, 0, 0, 0.8));
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.34s ease;
+      filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.75));
     }
 
     /* Koordinat papan tipis */
@@ -536,9 +443,9 @@
       position: absolute;
       top: 2px;
       left: 3px;
-      font-size: 8px;
+      font-size: 9px;
       font-weight: 800;
-      opacity: 0.5;
+      opacity: 0.65;
       pointer-events: none;
     }
 
@@ -546,14 +453,14 @@
       position: absolute;
       bottom: 1px;
       right: 3px;
-      font-size: 8px;
+      font-size: 9px;
       font-weight: 800;
-      opacity: 0.5;
+      opacity: 0.65;
       pointer-events: none;
     }
 
-    .square-3d.light .coord-rank, .square-3d.light .coord-file { color: #14532d; }
-    .square-3d.dark .coord-rank, .square-3d.dark .coord-file { color: #e2e8f0; }
+    .square.light .coord-rank, .square.light .coord-file { color: #14532d; }
+    .square.dark .coord-rank, .square.dark .coord-file { color: #e2e8f0; }
 
     /* =========================================================
        DEK PEMAIN BAWAH
@@ -694,8 +601,8 @@
   <div class="home-screen" id="home-screen">
     <div class="home-card">
       <div class="home-logo">♔</div>
-      <h1 class="home-title">CATUR 3D ARENA</h1>
-      <p class="home-subtitle">Animasi Meluncur 3D • VS COM & Online Multiplayer 1v1</p>
+      <h1 class="home-title">CATUR 5D ARENA</h1>
+      <p class="home-subtitle">Animasi Bidak 5D • VS COM & Online Multiplayer 1v1</p>
 
       <!-- Login Google -->
       <div id="auth-login-box">
@@ -730,8 +637,8 @@
         <div class="home-menu-btns">
           <button class="menu-mode-btn primary" onclick="enterSoloFromHome()">
             <div style="text-align:left;">
-              🤖 VS COM 3D
-              <span class="desc">Tantang AI Catur 3D & Latih Strategi</span>
+              🤖 VS COM
+              <span class="desc">Tantang AI Catur 5D & Latih Strategi</span>
             </div>
             <span style="font-size:20px;">▶️</span>
           </button>
@@ -751,7 +658,7 @@
   <!-- Header HUD -->
   <div class="hud">
     <div class="hud-title">
-      ♔ CATUR 3D
+      ♔ CATUR 5D
       <span class="mode-pill" id="mode-badge">VS COM</span>
     </div>
     <div class="hud-controls">
@@ -772,14 +679,10 @@
     </div>
   </div>
 
-  <!-- Arena Papan Catur 3D -->
+  <!-- Arena Papan Catur 5D -->
   <div class="arena-wrapper" id="arena">
     <div class="status-banner" id="status-text">Putih jalan duluan!</div>
-    
-    <!-- Scene 3D Perspektif -->
-    <div class="scene-3d isometric-view" id="scene-3d">
-      <div class="chess-board-3d" id="chess-board"></div>
-    </div>
+    <div class="chess-board-5d" id="chess-board"></div>
   </div>
 
   <!-- Dek Pemain Bawah -->
@@ -795,10 +698,7 @@
         Bidakmu: <strong id="my-color-label" style="color:#f8fafc;">Putih ♔</strong>
       </div>
       <div class="captured-strip" id="my-captured"></div>
-      <div style="display: flex; gap: 4px;">
-        <button onclick="toggleCameraView()" style="background:#1e293b; font-size:11px; padding:4px 8px;">🎥 View</button>
-        <button onclick="resignGame()" style="background:#991b1b; font-size:11px; padding:4px 9px;">🏳️ Menyerah</button>
-      </div>
+      <button onclick="resignGame()" style="background:#991b1b; font-size:11px; padding:4px 9px;">🏳️ Menyerah</button>
     </div>
   </div>
 
@@ -1056,6 +956,7 @@
     /* =========================================================
        5. ENGINE CATUR LENGKAP (8x8, VALIDASI SKAK, ROKADE, EN PASSANT)
        ========================================================= */
+    // Bidak: 'wK','wQ','wR','wB','wN','wP' dan 'bK','bQ','bR','bB','bN','bP'
     const PIECE_GLYPHS = {
       wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
       bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
@@ -1156,6 +1057,7 @@
             }
           }
         }
+        // Rokade (Castling)
         const homeRow = color === 'w' ? 7 : 0;
         if (r === homeRow && c === 4 && castling) {
           if (castling[color + 'K'] && !board[homeRow][5] && !board[homeRow][6] && board[homeRow][7] === color + 'R') {
@@ -1187,6 +1089,7 @@
         nb[move.fr][3] = color + 'R';
         nb[move.fr][0] = null;
       }
+      // Promosi Pion otomatis menjadi Menteri (Queen)
       if (piece[1] === 'P' && (move.tr === 0 || move.tr === 7)) {
         nb[move.tr][move.tc] = color + 'Q';
       }
@@ -1244,12 +1147,12 @@
     }
 
     /* =========================================================
-       6. STATE PERMAINAN CATUR 3D 5D
+       6. STATE PERMAINAN CATUR 5D
        ========================================================= */
     let chessState = {
-      mode: 'solo',
+      mode: 'solo', // 'solo' | 'online'
       roomCode: null,
-      myColor: 'w',
+      myColor: 'w', // 'w' | 'b'
       isHost: true,
       whiteName: getFormattedMyName(),
       blackName: '🤖 COM Grandmaster',
@@ -1272,14 +1175,13 @@
     let lastRenderedSeq = -1;
     let botTimer = null;
     let roomListenerRef = null;
-    let isFlippedView = false; // camera angle
 
     /* =========================================================
-       7. ANIMASI MELUNCUR 3D (ELEVASI Z + PARABOLIC ARCO)
+       7. ANIMASI MELUNCUR 5D UNTUK SEMUA BIDAK YANG BERJALAN
        ========================================================= */
-    function animatePieceFlight3D(move, movingPieceCode, onDone) {
-      const fromEl = document.querySelector(`.square-3d[data-r="${move.fr}"][data-c="${move.fc}"]`);
-      const toEl = document.querySelector(`.square-3d[data-r="${move.tr}"][data-c="${move.tc}"]`);
+    function animatePieceFlight(move, movingPieceCode, onDone) {
+      const fromEl = document.querySelector(`.square[data-r="${move.fr}"][data-c="${move.fc}"]`);
+      const toEl = document.querySelector(`.square[data-r="${move.tr}"][data-c="${move.tc}"]`);
 
       if (!fromEl || !toEl || !movingPieceCode) {
         onDone();
@@ -1293,47 +1195,30 @@
       const dx = toRect.left - fromRect.left;
       const dy = toRect.top - fromRect.top;
 
-      const origPieceSpan = fromEl.querySelector('.piece-3d');
+      // Sembunyikan sementara bidak asli pada petak asal
+      const origPieceSpan = fromEl.querySelector('.chess-piece');
       if (origPieceSpan) origPieceSpan.style.opacity = '0';
 
-      // Klon bidak meluncur 3D
+      // Buat klon bidak terbang 5D
       const clone = document.createElement('div');
-      clone.className = `piece-3d ${movingPieceCode[0] === 'w' ? 'white' : 'black'} flying-piece-clone-3d`;
+      clone.className = `chess-piece ${movingPieceCode[0] === 'w' ? 'white' : 'black'} flying-piece-clone`;
       clone.textContent = PIECE_GLYPHS[movingPieceCode];
       clone.style.left = `${fromRect.left}px`;
       clone.style.top = `${fromRect.top}px`;
       clone.style.width = `${fromRect.width}px`;
       clone.style.height = `${fromRect.height}px`;
-      
-      // Elevasi melayang di udara (translateZ tinggi + bayangan dinamis)
-      clone.style.transform = 'translate3d(0, 0, 45px) rotateX(-22deg) scale(1.35)';
+      clone.style.transform = 'translate3d(0, 0, 0) scale(1.22)';
       document.body.appendChild(clone);
 
+      // Paksa reflow lalu luncurkan ke koordinat tujuan
       void clone.offsetWidth;
-
-      // Luncurkan ke tujuan
-      clone.style.transform = `translate3d(${dx}px, ${dy}px, 45px) rotateX(-22deg) scale(1.35)`;
+      clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.05)`;
 
       setTimeout(() => {
-        clone.style.transform = `translate3d(${dx}px, ${dy}px, 4px) rotateX(-22deg) scale(1)`;
-        setTimeout(() => {
-          clone.remove();
-          isAnimatingMove = false;
-          onDone();
-        }, 120);
+        clone.remove();
+        isAnimatingMove = false;
+        onDone();
       }, 340);
-    }
-
-    function toggleCameraView() {
-      isFlippedView = !isFlippedView;
-      const scene = document.getElementById('scene-3d');
-      if (isFlippedView) {
-        scene.classList.remove('isometric-view');
-        scene.classList.add('flipped-view');
-      } else {
-        scene.classList.remove('flipped-view');
-        scene.classList.add('isometric-view');
-      }
     }
 
     /* =========================================================
@@ -1385,9 +1270,11 @@
         capturedPiece = chessState.board[move.fr][move.tc];
       }
 
-      animatePieceFlight3D(move, movingPiece, () => {
+      // Jalankan animasi bidak meluncur dulu sebelum state papan final diperbarui
+      animatePieceFlight(move, movingPiece, () => {
         const nextBoard = simulateMoveOnBoard(chessState.board, move);
 
+        // Update hak rokade
         const nextCastle = { ...chessState.castling };
         if (movingPiece === 'wK') { nextCastle.wK = false; nextCastle.wQ = false; }
         if (movingPiece === 'bK') { nextCastle.bK = false; nextCastle.bQ = false; }
@@ -1396,6 +1283,7 @@
         if (move.fr === 0 && move.fc === 0) nextCastle.bQ = false;
         if (move.fr === 0 && move.fc === 7) nextCastle.bK = false;
 
+        // Update En Passant
         let nextEP = null;
         if (move.isDoublePawn) {
           nextEP = { r: (move.fr + move.tr) / 2, c: move.fc };
@@ -1419,6 +1307,7 @@
         selectedSq = null;
         legalTargets = [];
 
+        // Cek kondisi Skak / Skakmat / Remis
         const oppInCheck = isKingInCheck(nextBoard, opp);
         const oppLegalMoves = getAllLegalMoves(nextBoard, opp, nextCastle, nextEP);
         chessState.inCheckColor = oppInCheck ? opp : null;
@@ -1487,7 +1376,7 @@
     function showChessResultModal() {
       document.getElementById('result-title').textContent = chessState.statusText;
       document.getElementById('result-desc').textContent =
-        `${chessState.whiteName} (Putih) vs ${chessState.blackName} (Hitam)\nPertandingan Catur 3D selesai.`;
+        `${chessState.whiteName} (Putih) vs ${chessState.blackName} (Hitam)\nPertandingan Catur 5D selesai.`;
       document.getElementById('result-modal').classList.add('show');
     }
 
@@ -1508,16 +1397,18 @@
         let bestMoves = [];
 
         for (const m of moves) {
-          let score = Math.random() * 14;
+          let score = Math.random() * 12;
           const target = chessState.board[m.tr][m.tc];
-          if (target) score += (PIECE_VALUES[target[1]] || 0) * 1.5;
-          if (m.isEnPassant) score += 150;
+          if (target) score += (PIECE_VALUES[target[1]] || 0) * 1.4;
+          if (m.isEnPassant) score += 140;
 
-          if ((m.tr === 3 || m.tr === 4) && (m.tc === 3 || m.tc === 4)) score += 32;
+          // Dorong kontrol petak tengah
+          if ((m.tr === 3 || m.tr === 4) && (m.tc === 3 || m.tc === 4)) score += 28;
 
           const simBoard = simulateMoveOnBoard(chessState.board, m);
-          if (isKingInCheck(simBoard, chessState.myColor)) score += 60;
+          if (isKingInCheck(simBoard, chessState.myColor)) score += 55;
 
+          // Hindari membiarkan bidak bernilai tinggi langsung dimakan balik
           const oppReplies = getAllLegalMoves(simBoard, chessState.myColor, null, null);
           let maxLoss = 0;
           for (const rep of oppReplies) {
@@ -1539,16 +1430,17 @@
 
         const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
         commitMove(chosen);
-      }, 700);
+      }, 650);
     }
 
     /* =========================================================
-       10. INTERAKSI KLIK PETAK & RENDER PAPAN 3D
+       10. INTERAKSI KLIK PETAK & RENDER PAPAN 5D
        ========================================================= */
     function onSquareClick(r, c) {
       if (chessState.gameOver || isAnimatingMove) return;
       if (chessState.turn !== chessState.myColor) return;
 
+      // Cek apakah petak tujuan termasuk langkah valid dari bidak yang sedang dipilih
       const targetMove = legalTargets.find(m => m.tr === r && m.tc === c);
       if (targetMove) {
         commitMove(targetMove);
@@ -1577,6 +1469,7 @@
       const isFlipped = (chessState.myColor === 'b');
       const oppColor = chessState.myColor === 'w' ? 'b' : 'w';
 
+      // Update label pemain & lawan
       const myName = chessState.myColor === 'w' ? chessState.whiteName : chessState.blackName;
       const oppName = oppColor === 'w' ? chessState.whiteName : chessState.blackName;
 
@@ -1594,11 +1487,13 @@
         turnText.innerHTML = `Giliran: <strong>${oppName}</strong>`;
       }
 
+      // Render bidak yang termakan
       const myCap = chessState.myColor === 'w' ? chessState.capturedByW : chessState.capturedByB;
       const oppCap = oppColor === 'w' ? chessState.capturedByW : chessState.capturedByB;
       document.getElementById('my-captured').textContent = (myCap || []).map(p => PIECE_GLYPHS[p]).join('');
       document.getElementById('opp-captured').textContent = (oppCap || []).map(p => PIECE_GLYPHS[p]).join('');
 
+      // Render 64 Petak Papan Catur
       const boardEl = document.getElementById('chess-board');
       boardEl.innerHTML = '';
 
@@ -1611,7 +1506,7 @@
 
           const sq = document.createElement('div');
           const isLight = (r + c) % 2 === 0;
-          sq.className = `square-3d ${isLight ? 'light' : 'dark'}`;
+          sq.className = `square ${isLight ? 'light' : 'dark'}`;
           sq.dataset.r = r;
           sq.dataset.c = c;
 
@@ -1629,6 +1524,7 @@
             sq.classList.add('king-in-check');
           }
 
+          // Label koordinat di tepi papan
           if (viewC === 0) {
             const rankSpan = document.createElement('span');
             rankSpan.className = 'coord-rank';
@@ -1644,7 +1540,7 @@
 
           if (piece) {
             const pSpan = document.createElement('span');
-            pSpan.className = `piece-3d ${piece[0] === 'w' ? 'white' : 'black'}`;
+            pSpan.className = `chess-piece ${piece[0] === 'w' ? 'white' : 'black'}`;
             pSpan.textContent = PIECE_GLYPHS[piece];
             sq.appendChild(pSpan);
           }
@@ -1655,7 +1551,7 @@
               sq.classList.add('capture-hint');
             } else {
               const dot = document.createElement('div');
-              dot.className = 'move-dot-3d';
+              dot.className = 'move-dot';
               sq.appendChild(dot);
             }
           }
@@ -1815,7 +1711,7 @@
 
           if (hasNewOpponentMove) {
             playChessSound(false);
-            animatePieceFlight3D(g.lastMove, g.lastMove.piece, applyIncomingState);
+            animatePieceFlight(g.lastMove, g.lastMove.piece, applyIncomingState);
           } else {
             applyIncomingState();
           }
