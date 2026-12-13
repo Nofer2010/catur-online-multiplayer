@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catur 5D - Chess Arena Online</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#091510" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg-dark: #091510;
+      --board-light: #e2e8f0;
+      --board-dark: #15803d;
+      --board-border: #451a03;
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+      color: #f8fafc;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Efek getar layar (5D Impact saat makan bidak / Skakmat) */
+    .shake {
+      animation: screenShake 0.25s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes screenShake {
+      10%, 90% { transform: translate3d(-2px, 1px, 0); }
+      20%, 80% { transform: translate3d(3px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 2px, 0); }
+      40%, 60% { transform: translate3d(4px, -1px, 0); }
+    }
+
+    /* =========================================================
+       BERANDA UTAMA & LAYAR LOGIN GOOGLE
+       ========================================================= */
+    .home-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1e293b 0%, #020617 85%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .home-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .home-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(10px);
+    }
+
+    .home-logo {
+      font-size: 46px;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 6px 12px rgba(245, 158, 11, 0.45));
+    }
+
+    .home-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 1px;
+      margin: 0;
+    }
+
+    .home-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+      margin: 4px 0 20px;
+    }
+
+    .google-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 255, 255, 0.15);
+    }
+
+    .user-welcome-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .user-welcome-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .user-avatar-img {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .home-menu-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu-mode-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .menu-mode-btn span.desc {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* Header & HUD */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      z-index: 20;
+    }
+
+    .hud-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-pill {
+      font-size: 10px;
+      background: rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      background: linear-gradient(180deg, #334155, #1e293b);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s, opacity 0.2s;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      color: #000;
+      border: none;
+    }
+
+    button.success {
+      background: linear-gradient(180deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+    }
+
+    /* Bar Lawan */
+    .opponents-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 15;
+      gap: 8px;
+    }
+
+    .player-badge {
+      background: rgba(30, 41, 59, 0.9);
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      flex: 1;
+      transition: all 0.25s;
+    }
+
+    .player-badge.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .captured-strip {
+      font-size: 13px;
+      letter-spacing: -2px;
+      color: #cbd5e1;
+      min-height: 18px;
+    }
+
+    /* =========================================================
+       PAPAN CATUR 5D & ANIMASI PERGERAKAN SEMUA BIDAK
+       ========================================================= */
+    .arena-wrapper {
+      flex: 1;
+      perspective: 950px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .status-banner {
+      background: rgba(0, 0, 0, 0.78);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      margin-bottom: 10px;
+      text-align: center;
+      max-width: 94%;
+      z-index: 10;
+    }
+
+    .status-banner.check-alert {
+      background: rgba(153, 27, 27, 0.92);
+      color: #fecaca;
+      border-color: #f87171;
+      animation: pulseCheck 0.8s infinite alternate;
+    }
+
+    @keyframes pulseCheck {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .chess-board-5d {
+      width: min(92vw, 56dvh);
+      height: min(92vw, 56dvh);
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 8px solid var(--board-border);
+      border-radius: 16px;
+      transform: rotateX(12deg);
+      transform-style: preserve-3d;
+      box-shadow:
+        0 24px 48px rgba(0, 0, 0, 0.85),
+        0 6px 0 #290e02;
+      position: relative;
+      background: #052e16;
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .square.light {
+      background: #e2e8f0;
+    }
+
+    .square.dark {
+      background: #15803d;
+    }
+
+    .square.selected {
+      background: rgba(250, 204, 21, 0.75) !important;
+      box-shadow: inset 0 0 10px rgba(217, 119, 6, 0.8);
+    }
+
+    .square.last-from {
+      background: rgba(56, 189, 248, 0.42) !important;
+    }
+
+    .square.last-to {
+      background: rgba(56, 189, 248, 0.65) !important;
+    }
+
+    .square.king-in-check {
+      background: radial-gradient(circle, #ef4444 25%, #991b1b 95%) !important;
+    }
+
+    /* Titik indikator langkah valid */
+    .move-dot {
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.35);
+      pointer-events: none;
+      animation: dotPop 0.2s ease-out;
+    }
+
+    .square.capture-hint::after {
+      content: '';
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 3px solid rgba(239, 68, 68, 0.85);
+      pointer-events: none;
+    }
+
+    @keyframes dotPop {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    /* Desain Bidak Catur 5D */
+    .chess-piece {
+      font-size: clamp(24px, 5.5vw, 36px);
+      line-height: 1;
+      z-index: 3;
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      will-change: transform;
+    }
+
+    .chess-piece.white {
+      color: #ffffff;
+      text-shadow:
+        0 2px 0 #94a3b8,
+        0 4px 6px rgba(0, 0, 0, 0.75),
+        0 0 2px #0f172a;
+      -webkit-text-stroke: 1px #1e293b;
+    }
+
+    .chess-piece.black {
+      color: #0f172a;
+      text-shadow:
+        0 2px 0 #334155,
+        0 4px 7px rgba(0, 0, 0, 0.75);
+      -webkit-text-stroke: 0.7px #f8fafc;
+    }
+
+    .square.selected .chess-piece {
+      transform: translateY(-6px) scale(1.14);
+    }
+
+    /* Klon Bidak Terbang untuk Animasi Langkah Semua Bidak */
+    .flying-piece-clone {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.34s ease;
+      filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Koordinat papan tipis */
+    .coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .coord-file {
+      position: absolute;
+      bottom: 1px;
+      right: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .square.light .coord-rank, .square.light .coord-file { color: #14532d; }
+    .square.dark .coord-rank, .square.dark .coord-file { color: #e2e8f0; }
+
+    /* =========================================================
+       DEK PEMAIN BAWAH
+       ========================================================= */
+    .player-dock {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), #020617);
+      padding: 10px 12px 14px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      z-index: 20;
+    }
+
+    .dock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .dock-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.65);
+    }
+
+    .modal-card h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    input.room-input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      text-align: center;
+      font-size: 15px;
+      margin-top: 8px;
+    }
+
+    .avatar-picker {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .avatar-opt {
+      font-size: 20px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+    }
+
+    .avatar-opt.selected {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.2);
+    }
+
+    .room-lobby-list {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 12px;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .lobby-slot {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .lobby-slot:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       BERANDA UTAMA (LOGIN GOOGLE & PILIH MODE)
+       ========================================================= -->
+  <div class="home-screen" id="home-screen">
+    <div class="home-card">
+      <div class="home-logo">♔</div>
+      <h1 class="home-title">CATUR 5D ARENA</h1>
+      <p class="home-subtitle">Animasi Bidak 5D • VS COM & Online Multiplayer 1v1</p>
+
+      <!-- Login Google -->
+      <div id="auth-login-box">
+        <p style="font-size:12px; color:#cbd5e1; margin-bottom:16px; line-height:1.5;">
+          Masuk dengan akun Google untuk menyimpan profil otomatis & mabar Catur Online 1 vs 1.
+        </p>
+        <button class="google-btn" onclick="loginWithGoogle()">
+          <svg width="18" height="18" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          Masuk / Daftar dengan Google
+        </button>
+        <div id="auth-status-msg" style="font-size:11px; color:#f87171; margin-top:10px;"></div>
+      </div>
+
+      <!-- Menu Setelah Login -->
+      <div id="home-menu-box" style="display:none;">
+        <div class="user-welcome-box">
+          <div class="user-welcome-left">
+            <img id="home-user-photo" class="user-avatar-img" src="" alt="Avatar" />
+            <div style="overflow:hidden;">
+              <div id="home-user-name" style="font-weight:700; font-size:13px; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemain</div>
+              <div id="home-user-email" style="font-size:10px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Google Verified</div>
+            </div>
+          </div>
+          <button onclick="logoutGoogle()" style="background:#334155; font-size:11px; padding:5px 8px;">Keluar</button>
+        </div>
+
+        <div class="home-menu-btns">
+          <button class="menu-mode-btn primary" onclick="enterSoloFromHome()">
+            <div style="text-align:left;">
+              🤖 VS COM
+              <span class="desc">Tantang AI Catur 5D & Latih Strategi</span>
+            </div>
+            <span style="font-size:20px;">▶️</span>
+          </button>
+
+          <button class="menu-mode-btn success" onclick="enterMultiplayerFromHome()">
+            <div style="text-align:left;">
+              🌐 VS Multi Player (1v1)
+              <span class="desc">Buat Room / Gabung Duel Real-Time Tanpa Bot</span>
+            </div>
+            <span style="font-size:20px;">🚀</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header HUD -->
+  <div class="hud">
+    <div class="hud-title">
+      ♔ CATUR 5D
+      <span class="mode-pill" id="mode-badge">VS COM</span>
+    </div>
+    <div class="hud-controls">
+      <button onclick="backToHome()">🏠 Beranda</button>
+      <button onclick="openMultiplayerModal()">🌐 Online</button>
+      <button class="primary" onclick="resetToSolo()">🔄 VS COM</button>
+    </div>
+  </div>
+
+  <!-- Bar Info Lawan -->
+  <div class="opponents-bar">
+    <div class="player-badge" id="opp-badge">
+      <div>
+        <strong id="opp-name">🤖 COM Grandmaster</strong>
+        <span id="opp-color-label" style="font-size:10px; color:#94a3b8; margin-left:4px;">(Hitam ♚)</span>
+      </div>
+      <div class="captured-strip" id="opp-captured"></div>
+    </div>
+  </div>
+
+  <!-- Arena Papan Catur 5D -->
+  <div class="arena-wrapper" id="arena">
+    <div class="status-banner" id="status-text">Putih jalan duluan!</div>
+    <div class="chess-board-5d" id="chess-board"></div>
+  </div>
+
+  <!-- Dek Pemain Bawah -->
+  <div class="player-dock">
+    <div class="dock-header">
+      <div id="turn-indicator">Giliran: <strong style="color:#facc15;">Putih (Kamu)</strong></div>
+      <div class="profile-pill" onclick="openMultiplayerModal()" title="Ubah Profil Pemain">
+        <span id="my-profile-label">😎 Pemain</span> ✏️
+      </div>
+    </div>
+    <div class="dock-sub-row">
+      <div style="font-size:11px; color:#94a3b8;">
+        Bidakmu: <strong id="my-color-label" style="color:#f8fafc;">Putih ♔</strong>
+      </div>
+      <div class="captured-strip" id="my-captured"></div>
+      <button onclick="resignGame()" style="background:#991b1b; font-size:11px; padding:4px 9px;">🏳️ Menyerah</button>
+    </div>
+  </div>
+
+  <!-- Modal Hasil Pertandingan -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card">
+      <h3 id="result-title">🏆 Skakmat!</h3>
+      <p id="result-desc" style="font-size:13px; color:#cbd5e1; line-height:1.5; white-space:pre-line;"></p>
+      <div class="modal-actions">
+        <button class="primary" id="btn-play-again" onclick="handlePlayAgain()">🔄 Main Lagi</button>
+        <button onclick="backToHome()">🏠 Beranda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Profil & Multiplayer Online -->
+  <div class="modal-backdrop" id="mp-modal">
+    <div class="modal-card">
+      <h3>🌐 Profil & Catur Online 1v1</h3>
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">
+        Atur profilmu, lalu buat atau gabung Room duel Catur 1 vs 1 tanpa bot.
+      </p>
+
+      <div class="avatar-picker" id="avatar-picker">
+        <span class="avatar-opt selected" onclick="selectAvatar('😎', this)">😎</span>
+        <span class="avatar-opt" onclick="selectAvatar('👑', this)">👑</span>
+        <span class="avatar-opt" onclick="selectAvatar('🔥', this)">🔥</span>
+        <span class="avatar-opt" onclick="selectAvatar('🦁', this)">🦁</span>
+        <span class="avatar-opt" onclick="selectAvatar('🎮', this)">🎮</span>
+      </div>
+      <input type="text" id="player-name-input" class="room-input" placeholder="Nama Profil Google" maxlength="16" oninput="saveProfileLocal()" />
+
+      <div id="mp-setup-view">
+        <input type="text" id="room-code-input" class="room-input" placeholder="Kode Room (Contoh: CATUR88)" maxlength="10" style="text-transform:uppercase; letter-spacing:2px;" />
+        <div class="modal-actions">
+          <button class="success" onclick="createOnlineRoom()">➕ Buat Room</button>
+          <button class="primary" onclick="joinOnlineRoom()">🚀 Gabung Room</button>
+        </div>
+      </div>
+
+      <div id="mp-lobby-view" style="display:none;">
+        <div style="font-size:13px; color:#38bdf8; font-weight:bold; margin-top:10px;">
+          Kode Room: <span id="active-room-code" style="color:#facc15; font-size:16px;">-</span>
+        </div>
+        <div class="room-lobby-list" id="lobby-players-list"></div>
+        <p style="font-size:11px; color:#94a3b8; margin-top:8px;">
+          *Butuh 2 pemain asli (Putih vs Hitam). Komputer tidak masuk ke room.
+        </p>
+        <div class="modal-actions">
+          <button class="primary" id="btn-start-online" onclick="hostStartOnlineGame()" style="display:none;">▶️ Mulai Catur</button>
+          <button onclick="leaveOnlineRoom()" style="background:#dc2626;">Keluar Room</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button onclick="closeMultiplayerModal()" style="width:100%; background:#334155;">Simpan & Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    /* =========================================================
+       1. KONFIGURASI FIREBASE PROJECT MILIKMU
+       ========================================================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyADrW5oY2nmyK10MqiUiQ6NyDbS259wqlQ",
+      authDomain: "gaple-online-multiplayer.firebaseapp.com",
+      databaseURL: "https://gaple-online-multiplayer-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "gaple-online-multiplayer",
+      storageBucket: "gaple-online-multiplayer.firebasestorage.app",
+      messagingSenderId: "614191876480",
+      appId: "1:614191876480:web:fd42b0485c5beb0ead9965",
+      measurementId: "G-SR8RNZLDBY"
+    };
+
+    let db = null;
+    let auth = null;
+    let currentGoogleUser = null;
+
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      auth = firebase.auth();
+    } catch (e) {
+      console.error("Firebase init error:", e);
+    }
+
+    /* =========================================================
+       2. PROFIL PEMAIN & SINKRONISASI GOOGLE
+       ========================================================= */
+    let userProfile = {
+      avatar: localStorage.getItem('chess5d_avatar') || '😎',
+      name: localStorage.getItem('chess5d_custom_name') || ''
+    };
+
+    function resolveActivePlayerName() {
+      const custom = (userProfile.name || '').trim();
+      if (custom && custom !== 'Kamu' && custom !== 'Pemain') return custom;
+      if (currentGoogleUser && currentGoogleUser.displayName) {
+        return currentGoogleUser.displayName.trim();
+      }
+      return 'Pemain';
+    }
+
+    function getFormattedMyName() {
+      return `${userProfile.avatar} ${resolveActivePlayerName()}`;
+    }
+
+    function selectAvatar(emoji, el) {
+      userProfile.avatar = emoji;
+      localStorage.setItem('chess5d_avatar', emoji);
+      document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      syncProfileUI();
+    }
+
+    function saveProfileLocal() {
+      const inputEl = document.getElementById('player-name-input');
+      if (!inputEl) return;
+      const val = inputEl.value.trim();
+      userProfile.name = val;
+      if (val) localStorage.setItem('chess5d_custom_name', val);
+      else localStorage.removeItem('chess5d_custom_name');
+      syncProfileUI();
+    }
+
+    function syncProfileUI() {
+      const formatted = getFormattedMyName();
+      const labelEl = document.getElementById('my-profile-label');
+      if (labelEl) labelEl.textContent = formatted;
+    }
+
+    /* =========================================================
+       3. AUTENTIKASI GOOGLE & BERANDA
+       ========================================================= */
+    if (auth) {
+      auth.onAuthStateChanged((user) => {
+        currentGoogleUser = user;
+        const loginBox = document.getElementById('auth-login-box');
+        const menuBox = document.getElementById('home-menu-box');
+
+        if (user) {
+          loginBox.style.display = 'none';
+          menuBox.style.display = 'block';
+
+          const googleFullName = (user.displayName || 'Pemain').trim();
+          const photoURL = user.photoURL || 'https://ui-avatars.com/api/?background=f59e0b&color=000&name=' + encodeURIComponent(googleFullName);
+
+          document.getElementById('home-user-name').textContent = googleFullName;
+          document.getElementById('home-user-email').textContent = user.email || 'Akun Google Terhubung';
+          document.getElementById('home-user-photo').src = photoURL;
+
+          const savedCustom = localStorage.getItem('chess5d_custom_name');
+          if (!savedCustom || savedCustom === 'Kamu' || savedCustom === 'Pemain') {
+            userProfile.name = googleFullName;
+            localStorage.setItem('chess5d_custom_name', googleFullName);
+          } else {
+            userProfile.name = savedCustom;
+          }
+
+          const nameInput = document.getElementById('player-name-input');
+          if (nameInput) nameInput.value = userProfile.name;
+
+          syncProfileUI();
+
+          if (db) {
+            db.ref(`chess_users/${user.uid}`).update({
+              uid: user.uid,
+              name: googleFullName,
+              profileName: resolveActivePlayerName(),
+              email: user.email || '',
+              photoURL: photoURL,
+              lastLogin: Date.now()
+            }).catch(() => {});
+          }
+        } else {
+          loginBox.style.display = 'block';
+          menuBox.style.display = 'none';
+          document.getElementById('home-screen').classList.remove('hidden');
+        }
+      });
+    }
+
+    async function loginWithGoogle() {
+      if (!auth) return;
+      const statusMsg = document.getElementById('auth-status-msg');
+      statusMsg.textContent = 'Menghubungkan ke Google...';
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+        statusMsg.textContent = '';
+      } catch (err) {
+        statusMsg.textContent = 'Gagal masuk: ' + (err.message || 'Periksa izin popup / domain Firebase');
+      }
+    }
+
+    async function logoutGoogle() {
+      if (!auth) return;
+      leaveOnlineRoom(true);
+      await auth.signOut();
+    }
+
+    function backToHome() {
+      clearTimeout(botTimer);
+      document.getElementById('result-modal').classList.remove('show');
+      document.getElementById('home-screen').classList.remove('hidden');
+    }
+
+    function enterSoloFromHome() {
+      if (!currentGoogleUser) return;
+      document.getElementById('home-screen').classList.add('hidden');
+      resetToSolo();
+    }
+
+    function enterMultiplayerFromHome() {
+      if (!currentGoogleUser) return;
+      document.getElementById('home-screen').classList.add('hidden');
+      openMultiplayerModal();
+    }
+
+    /* =========================================================
+       4. EFEK SUARA LANGKAH & BANTINGAN CATUR
+       ========================================================= */
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playChessSound(isCapture = false) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isCapture ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(isCapture ? 210 : 320, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(isCapture ? 55 : 95, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+      } catch (e) {}
+    }
+
+    function triggerShake() {
+      if (navigator.vibrate) navigator.vibrate(40);
+      const arena = document.getElementById('arena');
+      arena.classList.remove('shake');
+      void arena.offsetWidth;
+      arena.classList.add('shake');
+    }
+
+    /* =========================================================
+       5. ENGINE CATUR LENGKAP (8x8, VALIDASI SKAK, ROKADE, EN PASSANT)
+       ========================================================= */
+    // Bidak: 'wK','wQ','wR','wB','wN','wP' dan 'bK','bQ','bR','bB','bN','bP'
+    const PIECE_GLYPHS = {
+      wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+      bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+    };
+
+    const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+    function createInitialBoard() {
+      return [
+        ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+        ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+        ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+      ];
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => [...row]);
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function pieceColor(p) {
+      return p ? p[0] : null;
+    }
+
+    function getPseudoMoves(board, r, c, castling, enPassant) {
+      const p = board[r][c];
+      if (!p) return [];
+      const color = p[0];
+      const type = p[1];
+      const opp = color === 'w' ? 'b' : 'w';
+      const moves = [];
+
+      const addSlide = (dirs) => {
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const target = board[nr][nc];
+            if (!target) {
+              moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+            } else {
+              if (pieceColor(target) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+              break;
+            }
+            nr += dr;
+            nc += dc;
+          }
+        }
+      };
+
+      if (type === 'P') {
+        const dir = color === 'w' ? -1 : 1;
+        const startRow = color === 'w' ? 6 : 1;
+        if (inBounds(r + dir, c) && !board[r + dir][c]) {
+          moves.push({ fr: r, fc: c, tr: r + dir, tc: c });
+          if (r === startRow && !board[r + dir * 2][c]) {
+            moves.push({ fr: r, fc: c, tr: r + dir * 2, tc: c, isDoublePawn: true });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const target = board[nr][nc];
+          if (target && pieceColor(target) === opp) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+          } else if (enPassant && enPassant.r === nr && enPassant.c === nc) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc, isEnPassant: true });
+          }
+        }
+      } else if (type === 'N') {
+        const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (const [dr, dc] of jumps) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && pieceColor(board[nr][nc]) !== color) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+          }
+        }
+      } else if (type === 'B') {
+        addSlide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      } else if (type === 'R') {
+        addSlide([[-1,0],[1,0],[0,-1],[0,1]]);
+      } else if (type === 'Q') {
+        addSlide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+      } else if (type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && pieceColor(board[nr][nc]) !== color) {
+              moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+            }
+          }
+        }
+        // Rokade (Castling)
+        const homeRow = color === 'w' ? 7 : 0;
+        if (r === homeRow && c === 4 && castling) {
+          if (castling[color + 'K'] && !board[homeRow][5] && !board[homeRow][6] && board[homeRow][7] === color + 'R') {
+            moves.push({ fr: r, fc: c, tr: homeRow, tc: 6, castle: 'K' });
+          }
+          if (castling[color + 'Q'] && !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] && board[homeRow][0] === color + 'R') {
+            moves.push({ fr: r, fc: c, tr: homeRow, tc: 2, castle: 'Q' });
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    function simulateMoveOnBoard(board, move) {
+      const nb = cloneBoard(board);
+      const piece = nb[move.fr][move.fc];
+      const color = piece[0];
+      nb[move.tr][move.tc] = piece;
+      nb[move.fr][move.fc] = null;
+
+      if (move.isEnPassant) {
+        nb[move.fr][move.tc] = null;
+      }
+      if (move.castle === 'K') {
+        nb[move.fr][5] = color + 'R';
+        nb[move.fr][7] = null;
+      } else if (move.castle === 'Q') {
+        nb[move.fr][3] = color + 'R';
+        nb[move.fr][0] = null;
+      }
+      // Promosi Pion otomatis menjadi Menteri (Queen)
+      if (piece[1] === 'P' && (move.tr === 0 || move.tr === 7)) {
+        nb[move.tr][move.tc] = color + 'Q';
+      }
+      return nb;
+    }
+
+    function isKingInCheck(board, color) {
+      let kr = -1, kc = -1;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === color + 'K') { kr = r; kc = c; break; }
+        }
+      }
+      if (kr === -1) return true;
+      const opp = color === 'w' ? 'b' : 'w';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (pieceColor(board[r][c]) === opp) {
+            const pMoves = getPseudoMoves(board, r, c, null, null);
+            if (pMoves.some(m => m.tr === kr && m.tc === kc)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function getLegalMovesForSquare(board, r, c, castling, enPassant) {
+      const p = board[r][c];
+      if (!p) return [];
+      const color = p[0];
+      const pseudo = getPseudoMoves(board, r, c, castling, enPassant);
+
+      return pseudo.filter(m => {
+        if (m.castle) {
+          if (isKingInCheck(board, color)) return false;
+          const midCol = m.castle === 'K' ? 5 : 3;
+          const midBoard = simulateMoveOnBoard(board, { fr: m.fr, fc: m.fc, tr: m.tr, tc: midCol });
+          if (isKingInCheck(midBoard, color)) return false;
+        }
+        const nextBoard = simulateMoveOnBoard(board, m);
+        return !isKingInCheck(nextBoard, color);
+      });
+    }
+
+    function getAllLegalMoves(board, color, castling, enPassant) {
+      const all = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (pieceColor(board[r][c]) === color) {
+            all.push(...getLegalMovesForSquare(board, r, c, castling, enPassant));
+          }
+        }
+      }
+      return all;
+    }
+
+    /* =========================================================
+       6. STATE PERMAINAN CATUR 5D
+       ========================================================= */
+    let chessState = {
+      mode: 'solo', // 'solo' | 'online'
+      roomCode: null,
+      myColor: 'w', // 'w' | 'b'
+      isHost: true,
+      whiteName: getFormattedMyName(),
+      blackName: '🤖 COM Grandmaster',
+      board: createInitialBoard(),
+      turn: 'w',
+      castling: { wK: true, wQ: true, bK: true, bQ: true },
+      enPassant: null,
+      lastMove: null,
+      moveSeq: 0,
+      capturedByW: [],
+      capturedByB: [],
+      gameOver: false,
+      inCheckColor: null,
+      statusText: 'Putih jalan duluan!'
+    };
+
+    let selectedSq = null;
+    let legalTargets = [];
+    let isAnimatingMove = false;
+    let lastRenderedSeq = -1;
+    let botTimer = null;
+    let roomListenerRef = null;
+
+    /* =========================================================
+       7. ANIMASI MELUNCUR 5D UNTUK SEMUA BIDAK YANG BERJALAN
+       ========================================================= */
+    function animatePieceFlight(move, movingPieceCode, onDone) {
+      const fromEl = document.querySelector(`.square[data-r="${move.fr}"][data-c="${move.fc}"]`);
+      const toEl = document.querySelector(`.square[data-r="${move.tr}"][data-c="${move.tc}"]`);
+
+      if (!fromEl || !toEl || !movingPieceCode) {
+        onDone();
+        return;
+      }
+
+      isAnimatingMove = true;
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+
+      // Sembunyikan sementara bidak asli pada petak asal
+      const origPieceSpan = fromEl.querySelector('.chess-piece');
+      if (origPieceSpan) origPieceSpan.style.opacity = '0';
+
+      // Buat klon bidak terbang 5D
+      const clone = document.createElement('div');
+      clone.className = `chess-piece ${movingPieceCode[0] === 'w' ? 'white' : 'black'} flying-piece-clone`;
+      clone.textContent = PIECE_GLYPHS[movingPieceCode];
+      clone.style.left = `${fromRect.left}px`;
+      clone.style.top = `${fromRect.top}px`;
+      clone.style.width = `${fromRect.width}px`;
+      clone.style.height = `${fromRect.height}px`;
+      clone.style.transform = 'translate3d(0, 0, 0) scale(1.22)';
+      document.body.appendChild(clone);
+
+      // Paksa reflow lalu luncurkan ke koordinat tujuan
+      void clone.offsetWidth;
+      clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.05)`;
+
+      setTimeout(() => {
+        clone.remove();
+        isAnimatingMove = false;
+        onDone();
+      }, 340);
+    }
+
+    /* =========================================================
+       8. EKSEKUSI LANGKAH CATUR
+       ========================================================= */
+    function resetToSolo() {
+      leaveOnlineRoom(true);
+      chessState.mode = 'solo';
+      chessState.myColor = 'w';
+      chessState.isHost = true;
+      chessState.whiteName = getFormattedMyName();
+      chessState.blackName = '🤖 COM Grandmaster';
+      document.getElementById('mode-badge').textContent = 'VS COM';
+      startNewChessGame();
+    }
+
+    function startNewChessGame() {
+      clearTimeout(botTimer);
+      selectedSq = null;
+      legalTargets = [];
+      lastRenderedSeq = 0;
+      document.getElementById('result-modal').classList.remove('show');
+
+      chessState.board = createInitialBoard();
+      chessState.turn = 'w';
+      chessState.castling = { wK: true, wQ: true, bK: true, bQ: true };
+      chessState.enPassant = null;
+      chessState.lastMove = null;
+      chessState.moveSeq = 0;
+      chessState.capturedByW = [];
+      chessState.capturedByB = [];
+      chessState.gameOver = false;
+      chessState.inCheckColor = null;
+      chessState.statusText = `${chessState.whiteName} (Putih) jalan duluan!`;
+
+      renderChessAll();
+    }
+
+    function commitMove(move) {
+      if (chessState.gameOver || isAnimatingMove) return;
+
+      const movingPiece = chessState.board[move.fr][move.fc];
+      if (!movingPiece) return;
+
+      const color = movingPiece[0];
+      const opp = color === 'w' ? 'b' : 'w';
+      let capturedPiece = chessState.board[move.tr][move.tc];
+      if (move.isEnPassant) {
+        capturedPiece = chessState.board[move.fr][move.tc];
+      }
+
+      // Jalankan animasi bidak meluncur dulu sebelum state papan final diperbarui
+      animatePieceFlight(move, movingPiece, () => {
+        const nextBoard = simulateMoveOnBoard(chessState.board, move);
+
+        // Update hak rokade
+        const nextCastle = { ...chessState.castling };
+        if (movingPiece === 'wK') { nextCastle.wK = false; nextCastle.wQ = false; }
+        if (movingPiece === 'bK') { nextCastle.bK = false; nextCastle.bQ = false; }
+        if (move.fr === 7 && move.fc === 0) nextCastle.wQ = false;
+        if (move.fr === 7 && move.fc === 7) nextCastle.wK = false;
+        if (move.fr === 0 && move.fc === 0) nextCastle.bQ = false;
+        if (move.fr === 0 && move.fc === 7) nextCastle.bK = false;
+
+        // Update En Passant
+        let nextEP = null;
+        if (move.isDoublePawn) {
+          nextEP = { r: (move.fr + move.tr) / 2, c: move.fc };
+        }
+
+        if (capturedPiece) {
+          if (color === 'w') chessState.capturedByW.push(capturedPiece);
+          else chessState.capturedByB.push(capturedPiece);
+          triggerShake();
+          playChessSound(true);
+        } else {
+          playChessSound(false);
+        }
+
+        chessState.board = nextBoard;
+        chessState.castling = nextCastle;
+        chessState.enPassant = nextEP;
+        chessState.lastMove = { fr: move.fr, fc: move.fc, tr: move.tr, tc: move.tc, piece: movingPiece };
+        chessState.moveSeq += 1;
+        chessState.turn = opp;
+        selectedSq = null;
+        legalTargets = [];
+
+        // Cek kondisi Skak / Skakmat / Remis
+        const oppInCheck = isKingInCheck(nextBoard, opp);
+        const oppLegalMoves = getAllLegalMoves(nextBoard, opp, nextCastle, nextEP);
+        chessState.inCheckColor = oppInCheck ? opp : null;
+
+        const moverName = color === 'w' ? chessState.whiteName : chessState.blackName;
+        const oppName = opp === 'w' ? chessState.whiteName : chessState.blackName;
+
+        if (oppLegalMoves.length === 0) {
+          chessState.gameOver = true;
+          if (oppInCheck) {
+            chessState.statusText = `👑 SKAKMAT! ${moverName} MENANG!`;
+          } else {
+            chessState.statusText = `🤝 REMIS (Stalemate)!`;
+          }
+        } else if (oppInCheck) {
+          chessState.statusText = `⚠️ SKAK! Raja ${oppName} terancam!`;
+        } else {
+          chessState.statusText = `Giliran ${oppName} (${opp === 'w' ? 'Putih' : 'Hitam'})`;
+        }
+
+        lastRenderedSeq = chessState.moveSeq;
+        syncOrRenderChess();
+      });
+    }
+
+    function resignGame() {
+      if (chessState.gameOver) return;
+      const loserName = chessState.myColor === 'w' ? chessState.whiteName : chessState.blackName;
+      const winnerName = chessState.myColor === 'w' ? chessState.blackName : chessState.whiteName;
+      chessState.gameOver = true;
+      chessState.statusText = `🏳️ ${loserName} Menyerah! ${winnerName} Menang!`;
+      syncOrRenderChess();
+    }
+
+    function handlePlayAgain() {
+      document.getElementById('result-modal').classList.remove('show');
+      if (chessState.mode === 'solo') {
+        startNewChessGame();
+      } else if (chessState.isHost) {
+        hostStartOnlineGame();
+      }
+    }
+
+    function syncOrRenderChess() {
+      if (chessState.mode === 'online' && db && chessState.roomCode) {
+        db.ref(`chess_rooms/${chessState.roomCode}/game`).update({
+          board: chessState.board,
+          turn: chessState.turn,
+          castling: chessState.castling,
+          enPassant: chessState.enPassant,
+          lastMove: chessState.lastMove,
+          moveSeq: chessState.moveSeq,
+          capturedByW: chessState.capturedByW,
+          capturedByB: chessState.capturedByB,
+          gameOver: chessState.gameOver,
+          inCheckColor: chessState.inCheckColor,
+          statusText: chessState.statusText
+        });
+      } else {
+        renderChessAll();
+        if (chessState.gameOver) showChessResultModal();
+        else scheduleChessBotIfNeeded();
+      }
+    }
+
+    function showChessResultModal() {
+      document.getElementById('result-title').textContent = chessState.statusText;
+      document.getElementById('result-desc').textContent =
+        `${chessState.whiteName} (Putih) vs ${chessState.blackName} (Hitam)\nPertandingan Catur 5D selesai.`;
+      document.getElementById('result-modal').classList.add('show');
+    }
+
+    /* =========================================================
+       9. AI BOT CATUR (MODE VS COM)
+       ========================================================= */
+    function scheduleChessBotIfNeeded() {
+      clearTimeout(botTimer);
+      if (chessState.gameOver || chessState.mode === 'online') return;
+      if (chessState.turn === chessState.myColor) return;
+
+      botTimer = setTimeout(() => {
+        const botColor = chessState.turn;
+        const moves = getAllLegalMoves(chessState.board, botColor, chessState.castling, chessState.enPassant);
+        if (moves.length === 0) return;
+
+        let bestScore = -999999;
+        let bestMoves = [];
+
+        for (const m of moves) {
+          let score = Math.random() * 12;
+          const target = chessState.board[m.tr][m.tc];
+          if (target) score += (PIECE_VALUES[target[1]] || 0) * 1.4;
+          if (m.isEnPassant) score += 140;
+
+          // Dorong kontrol petak tengah
+          if ((m.tr === 3 || m.tr === 4) && (m.tc === 3 || m.tc === 4)) score += 28;
+
+          const simBoard = simulateMoveOnBoard(chessState.board, m);
+          if (isKingInCheck(simBoard, chessState.myColor)) score += 55;
+
+          // Hindari membiarkan bidak bernilai tinggi langsung dimakan balik
+          const oppReplies = getAllLegalMoves(simBoard, chessState.myColor, null, null);
+          let maxLoss = 0;
+          for (const rep of oppReplies) {
+            const victim = simBoard[rep.tr][rep.tc];
+            if (victim && victim[0] === botColor) {
+              const val = PIECE_VALUES[victim[1]] || 0;
+              if (val > maxLoss) maxLoss = val;
+            }
+          }
+          score -= maxLoss * 0.85;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestMoves = [m];
+          } else if (Math.abs(score - bestScore) < 5) {
+            bestMoves.push(m);
+          }
+        }
+
+        const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        commitMove(chosen);
+      }, 650);
+    }
+
+    /* =========================================================
+       10. INTERAKSI KLIK PETAK & RENDER PAPAN 5D
+       ========================================================= */
+    function onSquareClick(r, c) {
+      if (chessState.gameOver || isAnimatingMove) return;
+      if (chessState.turn !== chessState.myColor) return;
+
+      // Cek apakah petak tujuan termasuk langkah valid dari bidak yang sedang dipilih
+      const targetMove = legalTargets.find(m => m.tr === r && m.tc === c);
+      if (targetMove) {
+        commitMove(targetMove);
+        return;
+      }
+
+      const clickedPiece = chessState.board[r][c];
+      if (clickedPiece && pieceColor(clickedPiece) === chessState.myColor) {
+        selectedSq = { r, c };
+        legalTargets = getLegalMovesForSquare(
+          chessState.board, r, c, chessState.castling, chessState.enPassant
+        );
+        renderChessAll();
+      } else {
+        selectedSq = null;
+        legalTargets = [];
+        renderChessAll();
+      }
+    }
+
+    function renderChessAll() {
+      const statusEl = document.getElementById('status-text');
+      statusEl.textContent = chessState.statusText;
+      statusEl.classList.toggle('check-alert', !!chessState.inCheckColor);
+
+      const isFlipped = (chessState.myColor === 'b');
+      const oppColor = chessState.myColor === 'w' ? 'b' : 'w';
+
+      // Update label pemain & lawan
+      const myName = chessState.myColor === 'w' ? chessState.whiteName : chessState.blackName;
+      const oppName = oppColor === 'w' ? chessState.whiteName : chessState.blackName;
+
+      document.getElementById('opp-name').textContent = oppName;
+      document.getElementById('opp-color-label').textContent = oppColor === 'w' ? '(Putih ♔)' : '(Hitam ♚)';
+      document.getElementById('my-color-label').textContent = chessState.myColor === 'w' ? 'Putih ♔' : 'Hitam ♚';
+
+      const oppBadge = document.getElementById('opp-badge');
+      oppBadge.classList.toggle('active', chessState.turn === oppColor && !chessState.gameOver);
+
+      const turnText = document.getElementById('turn-indicator');
+      if (chessState.turn === chessState.myColor && !chessState.gameOver) {
+        turnText.innerHTML = `Giliran: <strong style="color:#facc15;">KAMU (${myName})</strong>`;
+      } else {
+        turnText.innerHTML = `Giliran: <strong>${oppName}</strong>`;
+      }
+
+      // Render bidak yang termakan
+      const myCap = chessState.myColor === 'w' ? chessState.capturedByW : chessState.capturedByB;
+      const oppCap = oppColor === 'w' ? chessState.capturedByW : chessState.capturedByB;
+      document.getElementById('my-captured').textContent = (myCap || []).map(p => PIECE_GLYPHS[p]).join('');
+      document.getElementById('opp-captured').textContent = (oppCap || []).map(p => PIECE_GLYPHS[p]).join('');
+
+      // Render 64 Petak Papan Catur
+      const boardEl = document.getElementById('chess-board');
+      boardEl.innerHTML = '';
+
+      const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+      for (let viewR = 0; viewR < 8; viewR++) {
+        for (let viewC = 0; viewC < 8; viewC++) {
+          const r = isFlipped ? 7 - viewR : viewR;
+          const c = isFlipped ? 7 - viewC : viewC;
+
+          const sq = document.createElement('div');
+          const isLight = (r + c) % 2 === 0;
+          sq.className = `square ${isLight ? 'light' : 'dark'}`;
+          sq.dataset.r = r;
+          sq.dataset.c = c;
+
+          if (selectedSq && selectedSq.r === r && selectedSq.c === c) {
+            sq.classList.add('selected');
+          }
+
+          if (chessState.lastMove) {
+            if (chessState.lastMove.fr === r && chessState.lastMove.fc === c) sq.classList.add('last-from');
+            if (chessState.lastMove.tr === r && chessState.lastMove.tc === c) sq.classList.add('last-to');
+          }
+
+          const piece = chessState.board[r]?.[c] || null;
+          if (piece && chessState.inCheckColor && piece === chessState.inCheckColor + 'K') {
+            sq.classList.add('king-in-check');
+          }
+
+          // Label koordinat di tepi papan
+          if (viewC === 0) {
+            const rankSpan = document.createElement('span');
+            rankSpan.className = 'coord-rank';
+            rankSpan.textContent = 8 - r;
+            sq.appendChild(rankSpan);
+          }
+          if (viewR === 7) {
+            const fileSpan = document.createElement('span');
+            fileSpan.className = 'coord-file';
+            fileSpan.textContent = files[c];
+            sq.appendChild(fileSpan);
+          }
+
+          if (piece) {
+            const pSpan = document.createElement('span');
+            pSpan.className = `chess-piece ${piece[0] === 'w' ? 'white' : 'black'}`;
+            pSpan.textContent = PIECE_GLYPHS[piece];
+            sq.appendChild(pSpan);
+          }
+
+          const legalMove = legalTargets.find(m => m.tr === r && m.tc === c);
+          if (legalMove) {
+            if (piece || legalMove.isEnPassant) {
+              sq.classList.add('capture-hint');
+            } else {
+              const dot = document.createElement('div');
+              dot.className = 'move-dot';
+              sq.appendChild(dot);
+            }
+          }
+
+          sq.onclick = () => onSquareClick(r, c);
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    /* =========================================================
+       11. MULTIPLAYER ONLINE 1v1 REAL-TIME (TANPA BOT)
+       ========================================================= */
+    function openMultiplayerModal() {
+      const nameInput = document.getElementById('player-name-input');
+      if (nameInput) nameInput.value = resolveActivePlayerName();
+      document.getElementById('mp-modal').classList.add('show');
+    }
+
+    function closeMultiplayerModal() {
+      saveProfileLocal();
+      document.getElementById('mp-modal').classList.remove('show');
+    }
+
+    function getSanitizedRoomInput() {
+      saveProfileLocal();
+      const fullName = getFormattedMyName();
+      const code = (document.getElementById('room-code-input').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return { name: fullName, code };
+    }
+
+    async function createOnlineRoom() {
+      if (!db || !currentGoogleUser) return alert("Silakan login Google terlebih dahulu.");
+      const { name, code } = getSanitizedRoomInput();
+      if (!code) return alert("Masukkan Kode Room dulu (contoh: CATUR88)!");
+
+      await db.ref(`chess_rooms/${code}`).set({
+        hostUid: currentGoogleUser.uid,
+        status: 'waiting',
+        lobby: {
+          w: { uid: currentGoogleUser.uid, name: name },
+          b: null
+        },
+        game: null
+      });
+
+      enterLobbyState(code, 'w', true);
+    }
+
+    async function joinOnlineRoom() {
+      if (!db || !currentGoogleUser) return alert("Silakan login Google terlebih dahulu.");
+      const { name, code } = getSanitizedRoomInput();
+      if (!code) return alert("Masukkan Kode Room yang ingin dimasuki!");
+
+      const snap = await db.ref(`chess_rooms/${code}`).once('value');
+      if (!snap.exists()) return alert(`Room "${code}" tidak ditemukan!`);
+
+      const data = snap.val();
+      const lobby = data.lobby || {};
+
+      if (lobby.w && lobby.w.uid === currentGoogleUser.uid) {
+        await db.ref(`chess_rooms/${code}/lobby/w/name`).set(name);
+        enterLobbyState(code, 'w', data.hostUid === currentGoogleUser.uid);
+        return;
+      }
+      if (lobby.b && lobby.b.uid === currentGoogleUser.uid) {
+        await db.ref(`chess_rooms/${code}/lobby/b/name`).set(name);
+        enterLobbyState(code, 'b', data.hostUid === currentGoogleUser.uid);
+        return;
+      }
+
+      if (!lobby.w) {
+        await db.ref(`chess_rooms/${code}/lobby/w`).set({ uid: currentGoogleUser.uid, name: name });
+        enterLobbyState(code, 'w', false);
+      } else if (!lobby.b) {
+        await db.ref(`chess_rooms/${code}/lobby/b`).set({ uid: currentGoogleUser.uid, name: name });
+        enterLobbyState(code, 'b', false);
+      } else {
+        alert("Room Catur sudah penuh (2/2 pemain)!");
+      }
+    }
+
+    function enterLobbyState(code, color, isHost) {
+      chessState.mode = 'online';
+      chessState.roomCode = code;
+      chessState.myColor = color;
+      chessState.isHost = isHost;
+      lastRenderedSeq = -1;
+
+      document.getElementById('mode-badge').textContent = `ROOM: ${code}`;
+      document.getElementById('mp-setup-view').style.display = 'none';
+      document.getElementById('mp-lobby-view').style.display = 'block';
+      document.getElementById('active-room-code').textContent = code;
+      document.getElementById('btn-start-online').style.display = isHost ? 'inline-block' : 'none';
+
+      if (roomListenerRef) roomListenerRef.off();
+      roomListenerRef = db.ref(`chess_rooms/${code}`);
+
+      roomListenerRef.on('value', (snap) => {
+        const room = snap.val();
+        if (!room) return;
+
+        const wSlot = room.lobby?.w || null;
+        const bSlot = room.lobby?.b || null;
+        const listEl = document.getElementById('lobby-players-list');
+        listEl.innerHTML = `
+          <div class="lobby-slot">
+            <span>♔ Bidak Putih</span>
+            <strong style="color:${wSlot ? '#10b981' : '#64748b'}">${wSlot ? wSlot.name : 'Menunggu Lawan...'}</strong>
+          </div>
+          <div class="lobby-slot">
+            <span>♚ Bidak Hitam</span>
+            <strong style="color:${bSlot ? '#10b981' : '#64748b'}">${bSlot ? bSlot.name : 'Menunggu Lawan...'}</strong>
+          </div>
+        `;
+
+        if (room.status === 'playing' && room.game) {
+          closeMultiplayerModal();
+          document.getElementById('result-modal').classList.remove('show');
+          document.getElementById('home-screen').classList.add('hidden');
+
+          const g = room.game;
+          if (currentGoogleUser) {
+            if (g.whiteUid === currentGoogleUser.uid) chessState.myColor = 'w';
+            else if (g.blackUid === currentGoogleUser.uid) chessState.myColor = 'b';
+          }
+
+          document.getElementById('mode-badge').textContent = `${code} (1v1)`;
+
+          const incomingSeq = g.moveSeq ?? 0;
+          const hasNewOpponentMove =
+            lastRenderedSeq !== -1 &&
+            incomingSeq > lastRenderedSeq &&
+            g.lastMove &&
+            g.lastMove.piece &&
+            g.lastMove.piece[0] !== chessState.myColor;
+
+          const applyIncomingState = () => {
+            chessState.whiteName = g.whiteName || 'Putih';
+            chessState.blackName = g.blackName || 'Hitam';
+            chessState.board = g.board || createInitialBoard();
+            chessState.turn = g.turn || 'w';
+            chessState.castling = g.castling || { wK: true, wQ: true, bK: true, bQ: true };
+            chessState.enPassant = g.enPassant || null;
+            chessState.lastMove = g.lastMove || null;
+            chessState.moveSeq = incomingSeq;
+            chessState.capturedByW = g.capturedByW || [];
+            chessState.capturedByB = g.capturedByB || [];
+            chessState.gameOver = !!g.gameOver;
+            chessState.inCheckColor = g.inCheckColor || null;
+            chessState.statusText = g.statusText || '';
+
+            lastRenderedSeq = incomingSeq;
+            renderChessAll();
+            if (chessState.gameOver) showChessResultModal();
+          };
+
+          if (hasNewOpponentMove) {
+            playChessSound(false);
+            animatePieceFlight(g.lastMove, g.lastMove.piece, applyIncomingState);
+          } else {
+            applyIncomingState();
+          }
+        }
+      });
+    }
+
+    async function hostStartOnlineGame() {
+      if (!chessState.isHost || !db || !chessState.roomCode) return;
+
+      const snap = await db.ref(`chess_rooms/${chessState.roomCode}/lobby`).once('value');
+      const lobby = snap.val() || {};
+
+      if (!lobby.w || !lobby.b) {
+        return alert("Tunggu 1 lawan lagi masuk ke dalam Room (butuh 2 pemain)!");
+      }
+
+      const initBoard = createInitialBoard();
+      await db.ref(`chess_rooms/${chessState.roomCode}`).update({
+        status: 'playing',
+        game: {
+          whiteUid: lobby.w.uid,
+          blackUid: lobby.b.uid,
+          whiteName: lobby.w.name,
+          blackName: lobby.b.name,
+          board: initBoard,
+          turn: 'w',
+          castling: { wK: true, wQ: true, bK: true, bQ: true },
+          enPassant: null,
+          lastMove: null,
+          moveSeq: 0,
+          capturedByW: [],
+          capturedByB: [],
+          gameOver: false,
+          inCheckColor: null,
+          statusText: `${lobby.w.name} (Putih) jalan duluan!`
+        }
+      });
+    }
+
+    function leaveOnlineRoom(silent = false) {
+      if (roomListenerRef) {
+        roomListenerRef.off();
+        roomListenerRef = null;
+      }
+      if (db && chessState.roomCode) {
+        db.ref(`chess_rooms/${chessState.roomCode}/lobby/${chessState.myColor}`).remove();
+      }
+      chessState.roomCode = null;
+      document.getElementById('mp-setup-view').style.display = 'block';
+      document.getElementById('mp-lobby-view').style.display = 'none';
+      if (!silent) resetToSolo();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('my-profile-label').textContent = getFormattedMyName();
+      document.querySelectorAll('.avatar-opt').forEach(opt => {
+        opt.classList.toggle('selected', opt.textContent.trim() === userProfile.avatar);
+      });
+    });
+  </script>
+</body>
+</html>
