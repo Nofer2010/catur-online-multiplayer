@@ -780,7 +780,7 @@
     }
 
     /* =========================================================
-       5. ENGINE LOGIKA CATUR LENGKAP (8x8)
+       5. ENGINE LOGIKA CATUR LENGKAP (8x8) & NORMALISASI FIREBASE
        ========================================================= */
     const PIECE_GLYPHS = {
       wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
@@ -799,6 +799,31 @@
         ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
         ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
       ];
+    }
+
+    // Ubah board menjadi string JSON agar Firebase tidak menghapus nilai null
+    function serializeBoardForFirebase(board) {
+      return JSON.stringify(board);
+    }
+
+    function deserializeBoardFromFirebase(rawBoard) {
+      if (!rawBoard) return createInitialBoard();
+      if (typeof rawBoard === 'string') {
+        try {
+          const parsed = JSON.parse(rawBoard);
+          if (Array.isArray(parsed) && parsed.length === 8) return parsed;
+        } catch (e) {}
+      }
+      // Fallback jika masih berbentuk array/object dari Firebase
+      const fixed = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 8; r++) {
+        const row = rawBoard[r];
+        if (!row) continue;
+        for (let c = 0; c < 8; c++) {
+          fixed[r][c] = row[c] || null;
+        }
+      }
+      return fixed;
     }
 
     function cloneBoard(b) { return b.map(row => [...row]); }
@@ -974,7 +999,6 @@
       return plane;
     }
 
-    // Pembentuk bidak 3D realistis (Lathe bubut klasik + ukiran kepala Kuda & Mahkota)
     function build3DPieceMesh(pieceCode) {
       const color = pieceCode[0];
       const type = pieceCode[1];
@@ -1005,7 +1029,6 @@
           [0.2, 0.45], [0.18, 0.85], [0.28, 0.92], [0.28, 1.12],
           [0.2, 1.12], [0.2, 1.02], [0, 1.02]
         ]);
-        // Gigi benteng (battlements)
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2;
           const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.09), mat);
@@ -1015,11 +1038,9 @@
           group.add(tooth);
         }
       } else if (type === 'N') {
-        // Alas kuda
         addLathe([
           [0, 0], [0.38, 0], [0.38, 0.1], [0.3, 0.18], [0.24, 0.34], [0, 0.34]
         ]);
-        // Siluet kepala & leher kuda 3D Extrude
         const shape = new THREE.Shape();
         shape.moveTo(-0.18, 0.32);
         shape.lineTo(0.2, 0.32);
@@ -1072,7 +1093,6 @@
           [0.18, 0.7], [0.14, 1.25], [0.26, 1.33], [0.16, 1.4],
           [0.24, 1.58], [0, 1.58]
         ]);
-        // Salib Mahkota Raja
         const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.07), mat);
         vBar.position.y = 1.72;
         vBar.castShadow = true;
@@ -1173,29 +1193,34 @@
       raycaster = new THREE.Raycaster();
       pointer = new THREE.Vector2();
 
-      // Deteksi ketukan / klik pada papan 3D (bedakan dari geseran kamera)
-      let downX = 0, downY = 0;
+      // Deteksi ketukan / klik pada papan 3D (toleransi sentuhan jari Android)
+      let downX = 0, downY = 0, downTime = 0;
       renderer.domElement.addEventListener('pointerdown', (e) => {
         downX = e.clientX;
         downY = e.clientY;
-      });
+        downTime = performance.now();
+      }, { passive: true });
 
       renderer.domElement.addEventListener('pointerup', (e) => {
         const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-        if (dist > 10) return; // Abaikan jika user sedang menggeser kamera
+        const elapsed = performance.now() - downTime;
+        if (dist > 18 || elapsed > 500) return; // Abaikan jika user menggeser kamera
         const rect = renderer.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         handle3DRaycastClick();
-      });
+      }, { passive: true });
 
       window.addEventListener('resize', () => {
         if (!renderer || !camera) return;
         const nw = container.clientWidth;
         const nh = container.clientHeight;
-        camera.aspect = nw / nh;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nw, nh);
+        if (nw > 0 && nh > 0) {
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        }
       });
 
       animate3DLoop();
@@ -1205,15 +1230,12 @@
       requestAnimationFrame(animate3DLoop);
       if (controls) controls.update();
 
-      // Animasi pergerakan 3D melompat/meluncur mulus untuk bidak yang sedang berjalan
       if (activeFlightAnim) {
         const now = performance.now();
         const t = Math.min((now - activeFlightAnim.startTime) / activeFlightAnim.duration, 1);
-        // Easing smooth
         const ease = 1 - Math.pow(1 - t, 3);
         const curX = activeFlightAnim.fromX + (activeFlightAnim.toX - activeFlightAnim.fromX) * ease;
         const curZ = activeFlightAnim.fromZ + (activeFlightAnim.toZ - activeFlightAnim.fromZ) * ease;
-        // Lengkungan lompatan ke atas (parabola)
         const arcY = Math.sin(t * Math.PI) * 1.15;
 
         activeFlightAnim.mesh.position.set(curX, arcY, curZ);
@@ -1244,10 +1266,9 @@
 
       raycaster.setFromCamera(pointer, camera);
 
-      // Cek klik pada petak papan maupun bidak di atasnya
       const allSquares = squareMeshes.flat();
       const allPieces = Object.values(pieceMeshesMap);
-      const hits = raycaster.intersectObjects([...allPieces, ...allSquares], true);
+      const hits = raycaster.intersectObjects([...allPieces, ...allSquares, ...highlightMarkers], true);
 
       if (hits.length === 0) return;
 
@@ -1436,17 +1457,21 @@
 
     function syncOrRenderChess() {
       if (chessState.mode === 'online' && db && chessState.roomCode) {
+        // Render lokal langsung agar responsif, lalu sinkronkan ke Firebase sebagai string JSON utuh
+        renderChessAll();
+        if (chessState.gameOver) showChessResultModal();
+
         db.ref(`chess_rooms/${chessState.roomCode}/game`).update({
-          board: chessState.board,
+          boardData: serializeBoardForFirebase(chessState.board),
           turn: chessState.turn,
           castling: chessState.castling,
-          enPassant: chessState.enPassant,
-          lastMove: chessState.lastMove,
+          enPassant: chessState.enPassant || null,
+          lastMove: chessState.lastMove || null,
           moveSeq: chessState.moveSeq,
-          capturedByW: chessState.capturedByW,
-          capturedByB: chessState.capturedByB,
+          capturedByW: chessState.capturedByW || [],
+          capturedByB: chessState.capturedByB || [],
           gameOver: chessState.gameOver,
-          inCheckColor: chessState.inCheckColor,
+          inCheckColor: chessState.inCheckColor || null,
           statusText: chessState.statusText
         });
       } else {
@@ -1522,7 +1547,7 @@
         return;
       }
 
-      const clickedPiece = chessState.board[r][c];
+      const clickedPiece = chessState.board[r]?.[c];
       if (clickedPiece && pieceColor(clickedPiece) === chessState.myColor) {
         selectedSq = { r, c };
         legalTargets = getLegalMovesForSquare(
@@ -1566,13 +1591,11 @@
 
       if (!scene) return;
 
-      // Hapus bidak & penanda langkah lama dari scene 3D
       Object.values(pieceMeshesMap).forEach(m => scene.remove(m));
       pieceMeshesMap = {};
       highlightMarkers.forEach(h => scene.remove(h));
       highlightMarkers = [];
 
-      // Update material 64 petak & pasang ulang bidak 3D
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const sq = squareMeshes[r][c];
@@ -1600,7 +1623,6 @@
         }
       }
 
-      // Render penanda petak langkah valid 3D
       legalTargets.forEach(m => {
         const pos = boardToWorld(m.tr, m.tc);
         const targetPiece = chessState.board[m.tr]?.[m.tc];
@@ -1696,6 +1718,7 @@
       chessState.myColor = color;
       chessState.isHost = isHost;
       lastRenderedSeq = -1;
+      activeFlightAnim = null;
 
       document.getElementById('mode-badge').textContent = `ROOM: ${code}`;
       document.getElementById('mp-setup-view').style.display = 'none';
@@ -1735,10 +1758,20 @@
             else if (g.blackUid === currentGoogleUser.uid) chessState.myColor = 'b';
           }
 
-          if (lastRenderedSeq === -1) resetCameraPosition();
+          if (lastRenderedSeq === -1) {
+            selectedSq = null;
+            legalTargets = [];
+            activeFlightAnim = null;
+            resetCameraPosition();
+          }
           document.getElementById('mode-badge').textContent = `${code} (1v1)`;
 
           const incomingSeq = g.moveSeq ?? 0;
+          // Abaikan echo snapshot dari langkah kita sendiri yang sudah di-render lokal
+          if (lastRenderedSeq !== -1 && incomingSeq === lastRenderedSeq && g.lastMove && g.lastMove.piece && g.lastMove.piece[0] === chessState.myColor) {
+            return;
+          }
+
           const hasNewOpponentMove =
             lastRenderedSeq !== -1 &&
             incomingSeq > lastRenderedSeq &&
@@ -1746,10 +1779,12 @@
             g.lastMove.piece &&
             g.lastMove.piece[0] !== chessState.myColor;
 
+          const parsedBoard = deserializeBoardFromFirebase(g.boardData || g.board);
+
           const applyIncomingState = () => {
             chessState.whiteName = g.whiteName || 'Putih';
             chessState.blackName = g.blackName || 'Hitam';
-            chessState.board = g.board || createInitialBoard();
+            chessState.board = parsedBoard;
             chessState.turn = g.turn || 'w';
             chessState.castling = g.castling || { wK: true, wQ: true, bK: true, bQ: true };
             chessState.enPassant = g.enPassant || null;
@@ -1798,6 +1833,7 @@
       const lobby = snap.val() || {};
       if (!lobby.w || !lobby.b) return alert("Tunggu 1 lawan lagi masuk ke dalam Room (butuh 2 pemain)!");
 
+      const initBoard = createInitialBoard();
       await db.ref(`chess_rooms/${chessState.roomCode}`).update({
         status: 'playing',
         game: {
@@ -1805,7 +1841,7 @@
           blackUid: lobby.b.uid,
           whiteName: lobby.w.name,
           blackName: lobby.b.name,
-          board: createInitialBoard(),
+          boardData: serializeBoardForFirebase(initBoard),
           turn: 'w',
           castling: { wK: true, wQ: true, bK: true, bQ: true },
           enPassant: null,
