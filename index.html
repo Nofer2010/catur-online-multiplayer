@@ -350,6 +350,21 @@
 
     .modal-backdrop.show { display: flex; }
 
+    /* Modal SoundCloud tetap ter-render agar iframe audio tidak dijeda browser */
+    #sc-modal {
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.2s ease;
+    }
+
+    #sc-modal.show {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
     .modal-card {
       background: #1e293b;
       border: 1px solid rgba(255,255,255,0.15);
@@ -627,14 +642,14 @@
     </div>
   </div>
 
-  <!-- Modal Musik SoundCloud (Popup agar tidak merubah tampilan arena) -->
+  <!-- Modal Musik SoundCloud (Visibility hidden agar audio tetap jalan saat ditutup) -->
   <div class="modal-backdrop" id="sc-modal">
     <div class="modal-card">
       <h3>🎵 Musik SoundCloud</h3>
       <p id="sc-mode-info" style="font-size:11px; color:#94a3b8; margin-bottom:8px;">
         Tempel link lagu/playlist SoundCloud untuk diputar sambil bermain.
       </p>
-      <input type="text" id="sc-url-input" class="room-input" placeholder="https://soundcloud.com/..." style="font-size:12px;" />
+      <input type="text" id="sc-url-input" class="room-input" placeholder="https://soundcloud.com/..." style="font-size:12px;" value="https://soundcloud.com/chillhopdotcom/sets/lofi-hip-hop-beats" />
       <div class="modal-actions" style="margin-top:10px;">
         <button class="primary" onclick="loadSoundCloudTrack()">▶️ Putar Lagu</button>
         <button onclick="toggleSoundCloudPlay()">⏯️ Play/Pause</button>
@@ -642,11 +657,11 @@
       </div>
       <div style="margin-top:10px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:11px; color:#cbd5e1;">
         <span>🔈 Volume:</span>
-        <input type="range" id="sc-volume-slider" min="5" max="100" value="35" oninput="setSoundCloudVolume(this.value)" style="width:130px; accent-color:#f59e0b;" />
+        <input type="range" id="sc-volume-slider" min="5" max="100" value="40" oninput="setSoundCloudVolume(this.value)" style="width:130px; accent-color:#f59e0b;" />
       </div>
-      <div style="margin-top:12px; border-radius:10px; overflow:hidden; background:#0f172a;">
+      <div id="sc-iframe-box" style="margin-top:12px; border-radius:10px; overflow:hidden; background:#0f172a;">
         <iframe id="sc-widget-iframe" width="100%" height="110" scrolling="no" frameborder="no" allow="autoplay"
-          src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/lofihiphop/sets/lofi-hip-hop-beats&color=%23f59e0b&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false">
+          src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/chillhopdotcom/sets/lofi-hip-hop-beats&color=%23f59e0b&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false">
         </iframe>
       </div>
       <div style="margin-top:12px;">
@@ -1791,7 +1806,6 @@
       document.getElementById('active-room-code').textContent = code;
       document.getElementById('btn-start-online').style.display = isHost ? 'inline-block' : 'none';
 
-      // Mulai koneksi Voice WebRTC & Sinkronisasi Musik SoundCloud Room
       setupRoomVoiceAndMusic(code, color);
 
       if (roomListenerRef) roomListenerRef.off();
@@ -1936,18 +1950,19 @@
     }
 
     /* =========================================================
-       11. VOICE MIC MABAR (WEBRTC + FIREBASE SIGNALING)
+       11. VOICE MIC MABAR (WEBRTC 2 ARAH + FIREBASE SIGNALING)
        ========================================================= */
     let rtcPeer = null;
     let localMicStream = null;
     let isMicMuted = true;
     let rtcSignalRefs = [];
-    let remoteAnswerApplied = false;
+    let isMakingOffer = false;
 
     const RTC_ICE_SERVERS = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
       ]
     };
 
@@ -1966,8 +1981,19 @@
     async function toggleVoiceMic() {
       if (chessState.mode !== 'online' || !chessState.roomCode) return;
 
+      // Unlock audio playback lawan saat tombol mic disentuh
+      const remoteAudio = document.getElementById('remote-voice-audio');
+      if (remoteAudio && remoteAudio.srcObject) {
+        remoteAudio.play().catch(() => {});
+      }
+
       if (!localMicStream) {
         try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            alert('Browser ini tidak mendukung akses mikrofon atau situs belum dibuka lewat HTTPS.');
+            return;
+          }
+
           localMicStream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
             video: false
@@ -1975,20 +2001,28 @@
           isMicMuted = false;
           updateMicButtonUI();
 
-          if (db) {
+          if (db && chessState.roomCode) {
             db.ref(`chess_rooms/${chessState.roomCode}/voice_status/${chessState.myColor}`).set(true);
           }
 
+          if (!rtcPeer) {
+            await initWebRTCPeer(chessState.roomCode, chessState.myColor);
+          }
+
           if (rtcPeer) {
+            const senders = rtcPeer.getSenders();
             localMicStream.getTracks().forEach(track => {
-              rtcPeer.addTrack(track, localMicStream);
+              const existingSender = senders.find(s => s.track && s.track.kind === 'audio');
+              if (existingSender) {
+                existingSender.replaceTrack(track);
+              } else {
+                rtcPeer.addTrack(track, localMicStream);
+              }
             });
-            if (chessState.myColor === 'w') {
-              await createAndSendRtcOffer(chessState.roomCode);
-            }
+            await sendRtcOffer(chessState.roomCode, chessState.myColor);
           }
         } catch (err) {
-          alert('Gagal mengakses mikrofon. Pastikan izin Mic diaktifkan & situs memakai HTTPS.');
+          alert('Izin mikrofon ditolak atau tidak tersedia: ' + (err.message || 'Pastikan HTTPS aktif'));
           isMicMuted = true;
           updateMicButtonUI();
         }
@@ -2004,13 +2038,35 @@
       }
     }
 
+    async function sendRtcOffer(code, myColor) {
+      if (!rtcPeer || !db || isMakingOffer) return;
+      try {
+        isMakingOffer = true;
+        const offer = await rtcPeer.createOffer({ offerToReceiveAudio: true });
+        await rtcPeer.setLocalDescription(offer);
+        await db.ref(`chess_rooms/${code}/webrtc/signal_${myColor}`).set({
+          type: 'offer',
+          sdp: offer.sdp,
+          ts: Date.now()
+        });
+      } catch (e) {
+        console.error('RTC Offer error:', e);
+      } finally {
+        isMakingOffer = false;
+      }
+    }
+
     async function initWebRTCPeer(code, myColor) {
       if (!db || !code) return;
       if (rtcPeer) {
         try { rtcPeer.close(); } catch (e) {}
       }
-      remoteAnswerApplied = false;
+      rtcSignalRefs.forEach(ref => { try { ref.off(); } catch (e) {} });
+      rtcSignalRefs = [];
+
       const oppColor = myColor === 'w' ? 'b' : 'w';
+      const polite = (myColor === 'b'); // Hitam mengalah jika terjadi tabrakan offer bersamaan
+      let lastProcessedTs = 0;
 
       rtcPeer = new RTCPeerConnection(RTC_ICE_SERVERS);
 
@@ -2022,8 +2078,16 @@
 
       rtcPeer.ontrack = (event) => {
         const remoteAudio = document.getElementById('remote-voice-audio');
-        if (remoteAudio && event.streams && event.streams[0]) {
-          remoteAudio.srcObject = event.streams[0];
+        if (remoteAudio) {
+          if (event.streams && event.streams[0]) {
+            remoteAudio.srcObject = event.streams[0];
+          } else {
+            const inboundStream = new MediaStream();
+            inboundStream.addTrack(event.track);
+            remoteAudio.srcObject = inboundStream;
+          }
+          remoteAudio.muted = false;
+          remoteAudio.volume = 1.0;
           remoteAudio.play().catch(() => {});
         }
       };
@@ -2043,58 +2107,57 @@
       });
       rtcSignalRefs.push(oppStatusRef);
 
-      // Terima ICE candidates lawan
+      // Bersihkan candidate lama milik kita sendiri saat baru masuk
+      await db.ref(`chess_rooms/${code}/webrtc/candidates_${myColor}`).remove().catch(() => {});
+
+      // Terima ICE candidates dari lawan
       const oppCandRef = db.ref(`chess_rooms/${code}/webrtc/candidates_${oppColor}`);
       oppCandRef.on('child_added', (snap) => {
         const cand = snap.val();
-        if (cand && rtcPeer) {
+        if (cand && rtcPeer && rtcPeer.remoteDescription) {
           rtcPeer.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
         }
       });
       rtcSignalRefs.push(oppCandRef);
 
-      if (myColor === 'w') {
-        await db.ref(`chess_rooms/${code}/webrtc`).remove();
-        await createAndSendRtcOffer(code);
+      // Dengarkan Offer/Answer dua arah dari lawan (jalur terpisah agar tidak saling menimpa)
+      const oppSignalRef = db.ref(`chess_rooms/${code}/webrtc/signal_${oppColor}`);
+      oppSignalRef.on('value', async (snap) => {
+        const sig = snap.val();
+        if (!sig || !sig.sdp || !sig.ts || sig.ts <= lastProcessedTs || !rtcPeer) return;
+        lastProcessedTs = sig.ts;
 
-        const ansRef = db.ref(`chess_rooms/${code}/webrtc/answer`);
-        ansRef.on('value', async (snap) => {
-          const ans = snap.val();
-          if (ans && rtcPeer && !remoteAnswerApplied) {
-            remoteAnswerApplied = true;
-            await rtcPeer.setRemoteDescription(new RTCSessionDescription(ans)).catch(() => {});
-          }
-        });
-        rtcSignalRefs.push(ansRef);
-      } else {
-        const offerRef = db.ref(`chess_rooms/${code}/webrtc/offer`);
-        offerRef.on('value', async (snap) => {
-          const offer = snap.val();
-          if (offer && rtcPeer) {
-            await rtcPeer.setRemoteDescription(new RTCSessionDescription(offer)).catch(() => {});
+        try {
+          if (sig.type === 'offer') {
+            const offerCollision = isMakingOffer || rtcPeer.signalingState !== 'stable';
+            if (!polite && offerCollision) return;
+
+            if (offerCollision) {
+              await rtcPeer.setLocalDescription({ type: 'rollback' }).catch(() => {});
+            }
+            await rtcPeer.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
             const answer = await rtcPeer.createAnswer();
             await rtcPeer.setLocalDescription(answer);
-            await db.ref(`chess_rooms/${code}/webrtc/answer`).set({
-              type: answer.type,
-              sdp: answer.sdp
+            await db.ref(`chess_rooms/${code}/webrtc/signal_${myColor}`).set({
+              type: 'answer',
+              sdp: answer.sdp,
+              ts: Date.now()
             });
+          } else if (sig.type === 'answer') {
+            if (rtcPeer.signalingState === 'have-local-offer') {
+              await rtcPeer.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
+            }
           }
-        });
-        rtcSignalRefs.push(offerRef);
-      }
-    }
+        } catch (err) {
+          console.error('WebRTC Signal handle error:', err);
+        }
+      });
+      rtcSignalRefs.push(oppSignalRef);
 
-    async function createAndSendRtcOffer(code) {
-      if (!rtcPeer || !db) return;
-      try {
-        remoteAnswerApplied = false;
-        const offer = await rtcPeer.createOffer({ offerToReceiveAudio: true });
-        await rtcPeer.setLocalDescription(offer);
-        await db.ref(`chess_rooms/${code}/webrtc/offer`).set({
-          type: offer.type,
-          sdp: offer.sdp
-        });
-      } catch (e) {}
+      // Kirim offer awal saat Putih masuk agar jalur audio siap menerima suara Hitam
+      if (myColor === 'w') {
+        await sendRtcOffer(code, myColor);
+      }
     }
 
     function cleanupVoiceAndRoomMusic() {
@@ -2128,15 +2191,20 @@
        12. MUSIK SOUNDCLOUD (WIDGET API + SINKRONISASI ROOM MABAR)
        ========================================================= */
     let scWidget = null;
+    let scWidgetReady = false;
     let roomMusicRef = null;
     let lastSyncedMusicTs = 0;
 
     function initSoundCloudWidget() {
       const iframe = document.getElementById('sc-widget-iframe');
-      if (iframe && window.SC && window.SC.Widget) {
+      if (!iframe) return;
+
+      const bindWidget = () => {
+        if (!window.SC || !window.SC.Widget) return false;
         scWidget = SC.Widget(iframe);
         scWidget.bind(SC.Widget.Events.READY, () => {
-          const vol = document.getElementById('sc-volume-slider')?.value || 35;
+          scWidgetReady = true;
+          const vol = document.getElementById('sc-volume-slider')?.value || 40;
           scWidget.setVolume(Number(vol));
         });
         scWidget.bind(SC.Widget.Events.PLAY, () => {
@@ -2145,6 +2213,14 @@
         scWidget.bind(SC.Widget.Events.PAUSE, () => {
           document.getElementById('btn-sc-music')?.classList.remove('sc-btn-active');
         });
+        scWidget.bind(SC.Widget.Events.FINISH, () => {
+          document.getElementById('btn-sc-music')?.classList.remove('sc-btn-active');
+        });
+        return true;
+      };
+
+      if (!bindWidget()) {
+        setTimeout(bindWidget, 1200);
       }
     }
 
@@ -2171,8 +2247,9 @@
       }
 
       if (inputEl && overrideUrl) inputEl.value = overrideUrl;
+      const vol = Number(document.getElementById('sc-volume-slider')?.value || 40);
 
-      if (scWidget) {
+      if (scWidget && scWidgetReady) {
         scWidget.load(rawUrl, {
           auto_play: true,
           color: '#f59e0b',
@@ -2182,13 +2259,20 @@
           show_reposts: false,
           show_teaser: false,
           callback: () => {
-            const vol = document.getElementById('sc-volume-slider')?.value || 35;
-            scWidget.setVolume(Number(vol));
+            scWidget.setVolume(vol);
             scWidget.play();
           }
         });
-        document.getElementById('btn-sc-music')?.classList.add('sc-btn-active');
+      } else {
+        // Fallback jika API SC lambat termuat: langsung muat ulang src iframe
+        const iframe = document.getElementById('sc-widget-iframe');
+        if (iframe) {
+          iframe.src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(rawUrl)}&color=%23f59e0b&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`;
+          setTimeout(() => initSoundCloudWidget(), 800);
+        }
       }
+
+      document.getElementById('btn-sc-music')?.classList.add('sc-btn-active');
 
       if (!fromRemoteSync && chessState.mode === 'online' && db && chessState.roomCode) {
         const ts = Date.now();
@@ -2203,20 +2287,25 @@
     }
 
     function toggleSoundCloudPlay() {
-      if (!scWidget) return;
+      if (!scWidget || !scWidgetReady) {
+        loadSoundCloudTrack();
+        return;
+      }
       scWidget.isPaused((paused) => {
         if (paused) {
           scWidget.play();
+          document.getElementById('btn-sc-music')?.classList.add('sc-btn-active');
           syncSoundCloudAction('resume');
         } else {
           scWidget.pause();
+          document.getElementById('btn-sc-music')?.classList.remove('sc-btn-active');
           syncSoundCloudAction('pause');
         }
       });
     }
 
     function stopSoundCloudMusic() {
-      if (scWidget) {
+      if (scWidget && scWidgetReady) {
         scWidget.pause();
         scWidget.seekTo(0);
       }
@@ -2225,7 +2314,7 @@
     }
 
     function setSoundCloudVolume(val) {
-      if (scWidget) scWidget.setVolume(Number(val));
+      if (scWidget && scWidgetReady) scWidget.setVolume(Number(val));
     }
 
     function syncSoundCloudAction(action) {
@@ -2253,10 +2342,12 @@
 
         if (m.action === 'play' && m.url) {
           loadSoundCloudTrack(m.url, true);
-        } else if (m.action === 'resume' && scWidget) {
+        } else if (m.action === 'resume' && scWidget && scWidgetReady) {
           scWidget.play();
-        } else if (m.action === 'pause' && scWidget) {
+          document.getElementById('btn-sc-music')?.classList.add('sc-btn-active');
+        } else if (m.action === 'pause' && scWidget && scWidgetReady) {
           scWidget.pause();
+          document.getElementById('btn-sc-music')?.classList.remove('sc-btn-active');
         }
       });
     }
