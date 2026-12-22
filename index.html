@@ -423,69 +423,85 @@
     .lobby-slot:last-child { border-bottom: none; }
 
     /* =========================================================
-       KONTROL VOICE MIC & MUSIK ONLINE (MENYATU DENGAN TEMA HUD)
+       KONTROL CHAT ONLINE (MENYATU DENGAN TEMA HUD & MODAL)
        ========================================================= */
-    .mic-btn-active {
+    .chat-btn-active {
       background: linear-gradient(180deg, #10b981, #059669) !important;
       color: #fff !important;
       border-color: #34d399 !important;
       box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
     }
 
-    .music-btn-active {
-      background: linear-gradient(180deg, #f97316, #ea580c) !important;
-      color: #fff !important;
-      border-color: #fb923c !important;
+    .chat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      margin-left: 3px;
     }
 
-    .speaking-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #22c55e;
-      margin-left: 4px;
-      box-shadow: 0 0 6px #22c55e;
-      animation: pulseTalk 1s infinite;
-    }
-
-    @keyframes pulseTalk {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.4); opacity: 0.6; }
-    }
-
-    .station-list {
+    .chat-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
       margin-top: 8px;
-      max-height: 185px;
+      height: 210px;
       overflow-y: auto;
-      text-align: left;
-    }
-
-    .station-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       background: #0f172a;
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 8px 11px;
-      border-radius: 10px;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      user-select: text;
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 7px 10px;
+      border-radius: 11px;
       font-size: 12px;
-      cursor: pointer;
+      line-height: 1.35;
+      word-break: break-word;
     }
 
-    .station-item.active {
-      border-color: var(--gold);
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde047;
-      font-weight: 700;
+    .chat-bubble.mine {
+      align-self: flex-end;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fef3c7;
     }
 
-    .station-item.locked {
-      opacity: 0.55;
-      cursor: not-allowed;
+    .chat-bubble.theirs {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f1f5f9;
+    }
+
+    .chat-meta {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-bottom: 2px;
+    }
+
+    .chat-quick-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .chat-quick-row button {
+      padding: 4px 8px;
+      font-size: 10px;
     }
   </style>
 </head>
@@ -556,7 +572,7 @@
       <span class="mode-pill" id="mode-badge">VS COM</span>
     </div>
     <div class="hud-controls">
-      <button id="btn-room-music" onclick="openMusicModal()" title="Musik & Radio Online">🎵</button>
+      <button id="btn-room-chat" onclick="openChatModal()" style="display:none;" title="Chat Room Online">💬<span class="chat-badge" id="chat-unread-badge" style="display:none;">0</span></button>
       <button onclick="backToHome()">🏠 Beranda</button>
       <button onclick="openMultiplayerModal()">🌐 Online</button>
       <button class="primary" onclick="resetToSolo()">🔄 VS COM</button>
@@ -569,7 +585,6 @@
       <div>
         <strong id="opp-name">🤖 COM Grandmaster</strong>
         <span id="opp-color-label" style="font-size:10px; color:#94a3b8; margin-left:4px;">(Hitam ♚)</span>
-        <span id="opp-voice-indicator" class="speaking-dot" style="display:none;" title="Lawan berbicara"></span>
       </div>
       <div class="captured-strip" id="opp-captured"></div>
     </div>
@@ -587,7 +602,6 @@
     <div class="dock-header">
       <div id="turn-indicator">Giliran: <strong style="color:#facc15;">Putih (Kamu)</strong></div>
       <div style="display:flex; align-items:center; gap:5px;">
-        <button id="btn-voice-mic" onclick="toggleVoiceMic()" style="display:none; font-size:11px; padding:3px 8px; border-radius:99px;" title="Voice Chat Mabar">🎙️ Off</button>
         <div class="profile-pill" onclick="openMultiplayerModal()" title="Ubah Profil Pemain">
           <span id="my-profile-label">😎 Pemain</span> ✏️
         </div>
@@ -662,44 +676,33 @@
     </div>
   </div>
 
-  <!-- Modal Radio & Musik Online Mabar (Hanya Host Room yang Bisa Mengatur) -->
-  <div class="modal-backdrop" id="music-modal">
+  <!-- Modal Chat Online Room 1v1 -->
+  <div class="modal-backdrop" id="chat-modal">
     <div class="modal-card">
-      <h3>📻 Radio & Musik Mabar</h3>
-      <p id="music-role-info" style="font-size:11px; color:#94a3b8; margin-bottom:6px;">
-        Pilih stasiun radio online atau tempel link MP3/Stream langsung.
+      <h3>💬 Chat Room 1v1</h3>
+      <p id="chat-room-info" style="font-size:11px; color:#94a3b8; margin-bottom:6px;">
+        Kirim pesan real-time ke lawan di room.
       </p>
-      <div id="music-now-playing" style="font-size:12px; color:#38bdf8; font-weight:700; margin-bottom:8px;">
-        Status: Tidak ada musik diputar
+
+      <div class="chat-list" id="chat-messages"></div>
+
+      <div class="chat-quick-row">
+        <button onclick="sendQuickChat('GG!')">GG!</button>
+        <button onclick="sendQuickChat('Hati-hati 👀')">Hati-hati 👀</button>
+        <button onclick="sendQuickChat('Mantap 🔥')">Mantap 🔥</button>
+        <button onclick="sendQuickChat('Skak! 👑')">Skak! 👑</button>
       </div>
 
-      <!-- Daftar Pilihan Radio & Musik Siap Putar -->
-      <div class="station-list" id="music-station-list"></div>
-
-      <!-- Input Link MP3 / Stream Kustom (Khusus Host) -->
-      <div id="music-host-controls">
-        <input type="text" id="custom-audio-url" class="room-input" placeholder="Link MP3 / Radio Stream (https://...)" style="font-size:12px; margin-top:10px;" />
-        <div class="modal-actions" style="margin-top:10px;">
-          <button class="primary" onclick="playCustomAudioLink()">▶️ Putar Link</button>
-          <button onclick="stopRoomMusic()" style="background:#991b1b;">⏹️ Stop Musik</button>
-        </div>
-      </div>
-
-      <!-- Kontrol Volume Lokal (Bisa Diatur Kedua Pemain) -->
-      <div style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:11px; color:#cbd5e1;">
-        <span>🔈 Volume HP Kamu:</span>
-        <input type="range" id="music-volume-slider" min="0" max="100" value="45" oninput="setLocalMusicVolume(this.value)" style="width:130px; accent-color:#f59e0b;" />
-      </div>
+      <form onsubmit="sendChatMessage(event)" style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="chat-input" class="room-input" placeholder="Ketik pesan..." maxlength="180" autocomplete="off" style="margin-top:0; font-size:13px; text-align:left;" />
+        <button type="submit" class="primary">Kirim</button>
+      </form>
 
       <div style="margin-top:12px;">
-        <button onclick="closeMusicModal()" style="width:100%; background:#334155;">Tutup (Tetap Putar di Latar)</button>
+        <button onclick="closeChatModal()" style="width:100%; background:#334155;">Tutup</button>
       </div>
     </div>
   </div>
-
-  <!-- Elemen Audio HTML5 untuk Suara Lawan WebRTC & Musik Room -->
-  <audio id="remote-voice-audio" autoplay playsinline></audio>
-  <audio id="room-bg-audio" preload="none" playsinline crossorigin="anonymous"></audio>
 
   <!-- Three.js & OrbitControls CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1431,8 +1434,7 @@
       chessState.whiteName = getFormattedMyName();
       chessState.blackName = '🤖 COM Grandmaster';
       document.getElementById('mode-badge').textContent = 'VS COM';
-      document.getElementById('btn-voice-mic').style.display = 'none';
-      document.getElementById('opp-voice-indicator').style.display = 'none';
+      document.getElementById('btn-room-chat').style.display = 'none';
       resetCameraPosition();
       startNewChessGame();
     }
@@ -1825,13 +1827,13 @@
       activeFlightAnim = null;
 
       document.getElementById('mode-badge').textContent = `ROOM: ${code}`;
-      document.getElementById('btn-voice-mic').style.display = 'inline-block';
+      document.getElementById('btn-room-chat').style.display = 'inline-block';
       document.getElementById('mp-setup-view').style.display = 'none';
       document.getElementById('mp-lobby-view').style.display = 'block';
       document.getElementById('active-room-code').textContent = code;
       document.getElementById('btn-start-online').style.display = isHost ? 'inline-block' : 'none';
 
-      setupRoomVoiceAndMusic(code, color);
+      setupRoomChat(code);
 
       if (roomListenerRef) roomListenerRef.off();
       roomListenerRef = db.ref(`chess_rooms/${code}`);
@@ -1967,423 +1969,128 @@
     }
 
     function leaveOnlineRoom(silent = false) {
-      cleanupVoiceAndRoomMusic();
+      cleanupRoomChat();
       if (roomListenerRef) { roomListenerRef.off(); roomListenerRef = null; }
       if (db && chessState.roomCode) db.ref(`chess_rooms/${chessState.roomCode}/lobby/${chessState.myColor}`).remove();
       chessState.roomCode = null;
-      document.getElementById('btn-voice-mic').style.display = 'none';
-      document.getElementById('opp-voice-indicator').style.display = 'none';
+      document.getElementById('btn-room-chat').style.display = 'none';
       document.getElementById('mp-setup-view').style.display = 'block';
       document.getElementById('mp-lobby-view').style.display = 'none';
       if (!silent) resetToSolo();
     }
 
     /* =========================================================
-       11. VOICE MIC MABAR (WEBRTC 2 ARAH + FIREBASE SIGNALING)
+       11. CHAT ONLINE ROOM 1v1 (FIREBASE REALTIME DATABASE)
        ========================================================= */
-    let rtcPeer = null;
-    let localMicStream = null;
-    let isMicMuted = true;
-    let rtcSignalRefs = [];
-    let isMakingOffer = false;
+    let roomChatRef = null;
+    let isChatModalOpen = false;
+    let unreadChatCount = 0;
 
-    const RTC_ICE_SERVERS = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' }
-      ]
-    };
-
-    function updateMicButtonUI() {
-      const btn = document.getElementById('btn-voice-mic');
-      if (!btn) return;
-      if (!isMicMuted && localMicStream) {
-        btn.textContent = '🎙️ On';
-        btn.classList.add('mic-btn-active');
-      } else {
-        btn.textContent = '🎙️ Off';
-        btn.classList.remove('mic-btn-active');
+    function updateChatUI() {
+      const badge = document.getElementById('chat-unread-badge');
+      const btn = document.getElementById('btn-room-chat');
+      if (badge) {
+        if (unreadChatCount > 0 && !isChatModalOpen) {
+          badge.textContent = unreadChatCount > 9 ? '9+' : String(unreadChatCount);
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      if (btn) {
+        btn.classList.toggle('chat-btn-active', isChatModalOpen || unreadChatCount > 0);
       }
     }
 
-    async function toggleVoiceMic() {
+    function openChatModal() {
       if (chessState.mode !== 'online' || !chessState.roomCode) return;
-
-      const remoteAudio = document.getElementById('remote-voice-audio');
-      if (remoteAudio && remoteAudio.srcObject) {
-        remoteAudio.play().catch(() => {});
-      }
-
-      if (!localMicStream) {
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            alert('Browser ini tidak mendukung akses mikrofon atau situs belum dibuka lewat HTTPS.');
-            return;
-          }
-
-          localMicStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: false
-          });
-          isMicMuted = false;
-          updateMicButtonUI();
-
-          if (db && chessState.roomCode) {
-            db.ref(`chess_rooms/${chessState.roomCode}/voice_status/${chessState.myColor}`).set(true);
-          }
-
-          if (!rtcPeer) {
-            await initWebRTCPeer(chessState.roomCode, chessState.myColor);
-          }
-
-          if (rtcPeer) {
-            const senders = rtcPeer.getSenders();
-            localMicStream.getTracks().forEach(track => {
-              const existingSender = senders.find(s => s.track && s.track.kind === 'audio');
-              if (existingSender) {
-                existingSender.replaceTrack(track);
-              } else {
-                rtcPeer.addTrack(track, localMicStream);
-              }
-            });
-            await sendRtcOffer(chessState.roomCode, chessState.myColor);
-          }
-        } catch (err) {
-          alert('Izin mikrofon ditolak atau tidak tersedia: ' + (err.message || 'Pastikan HTTPS aktif'));
-          isMicMuted = true;
-          updateMicButtonUI();
-        }
-        return;
-      }
-
-      isMicMuted = !isMicMuted;
-      localMicStream.getAudioTracks().forEach(t => { t.enabled = !isMicMuted; });
-      updateMicButtonUI();
-
-      if (db && chessState.roomCode) {
-        db.ref(`chess_rooms/${chessState.roomCode}/voice_status/${chessState.myColor}`).set(!isMicMuted);
-      }
+      isChatModalOpen = true;
+      unreadChatCount = 0;
+      updateChatUI();
+      const info = document.getElementById('chat-room-info');
+      if (info) info.textContent = `Room ${chessState.roomCode} • Pesan real-time ke lawan.`;
+      document.getElementById('chat-modal').classList.add('show');
+      const box = document.getElementById('chat-messages');
+      if (box) box.scrollTop = box.scrollHeight;
+      document.getElementById('chat-input')?.focus();
     }
 
-    async function sendRtcOffer(code, myColor) {
-      if (!rtcPeer || !db || isMakingOffer) return;
-      try {
-        isMakingOffer = true;
-        const offer = await rtcPeer.createOffer({ offerToReceiveAudio: true });
-        await rtcPeer.setLocalDescription(offer);
-        await db.ref(`chess_rooms/${code}/webrtc/signal_${myColor}`).set({
-          type: 'offer',
-          sdp: offer.sdp,
-          ts: Date.now()
-        });
-      } catch (e) {
-        console.error('RTC Offer error:', e);
-      } finally {
-        isMakingOffer = false;
-      }
+    function closeChatModal() {
+      isChatModalOpen = false;
+      updateChatUI();
+      document.getElementById('chat-modal').classList.remove('show');
     }
 
-    async function initWebRTCPeer(code, myColor) {
-      if (!db || !code) return;
-      if (rtcPeer) {
-        try { rtcPeer.close(); } catch (e) {}
-      }
-      rtcSignalRefs.forEach(ref => { try { ref.off(); } catch (e) {} });
-      rtcSignalRefs = [];
+    function sendQuickChat(text) {
+      pushChatMessage(text);
+    }
 
-      const oppColor = myColor === 'w' ? 'b' : 'w';
-      const polite = (myColor === 'b');
-      let lastProcessedTs = 0;
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      pushChatMessage(text);
+    }
 
-      rtcPeer = new RTCPeerConnection(RTC_ICE_SERVERS);
+    function pushChatMessage(text) {
+      if (!db || chessState.mode !== 'online' || !chessState.roomCode) return;
+      db.ref(`chess_rooms/${chessState.roomCode}/chat`).push({
+        uid: currentGoogleUser?.uid || '',
+        color: chessState.myColor,
+        sender: getFormattedMyName(),
+        text: text.slice(0, 180),
+        ts: Date.now()
+      }).catch(() => {});
+    }
 
-      if (localMicStream) {
-        localMicStream.getTracks().forEach(track => rtcPeer.addTrack(track, localMicStream));
-      } else {
-        rtcPeer.addTransceiver('audio', { direction: 'recvonly' });
-      }
+    function setupRoomChat(code) {
+      cleanupRoomChat();
+      const box = document.getElementById('chat-messages');
+      if (box) box.innerHTML = '';
 
-      rtcPeer.ontrack = (event) => {
-        const remoteAudio = document.getElementById('remote-voice-audio');
-        if (remoteAudio) {
-          if (event.streams && event.streams[0]) {
-            remoteAudio.srcObject = event.streams[0];
-          } else {
-            const inboundStream = new MediaStream();
-            inboundStream.addTrack(event.track);
-            remoteAudio.srcObject = inboundStream;
-          }
-          remoteAudio.muted = false;
-          remoteAudio.volume = 1.0;
-          remoteAudio.play().catch(() => {});
-        }
-      };
+      roomChatRef = db.ref(`chess_rooms/${code}/chat`).limitToLast(40);
+      roomChatRef.on('child_added', (snap) => {
+        const msg = snap.val();
+        if (!msg || !msg.text) return;
 
-      rtcPeer.onicecandidate = (event) => {
-        if (event.candidate && db && chessState.roomCode) {
-          db.ref(`chess_rooms/${code}/webrtc/candidates_${myColor}`).push(event.candidate.toJSON());
-        }
-      };
+        const isMine = (currentGoogleUser && msg.uid === currentGoogleUser.uid) || (!msg.uid && msg.color === chessState.myColor);
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${isMine ? 'mine' : 'theirs'}`;
 
-      const oppStatusRef = db.ref(`chess_rooms/${code}/voice_status/${oppColor}`);
-      oppStatusRef.on('value', (snap) => {
-        const isOppTalking = !!snap.val();
-        const dot = document.getElementById('opp-voice-indicator');
-        if (dot) dot.style.display = isOppTalking ? 'inline-block' : 'none';
-      });
-      rtcSignalRefs.push(oppStatusRef);
+        const timeStr = msg.ts
+          ? new Date(msg.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '';
 
-      await db.ref(`chess_rooms/${code}/webrtc/candidates_${myColor}`).remove().catch(() => {});
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta';
+        meta.textContent = `${isMine ? 'Kamu' : (msg.sender || 'Lawan')} • ${timeStr}`;
 
-      const oppCandRef = db.ref(`chess_rooms/${code}/webrtc/candidates_${oppColor}`);
-      oppCandRef.on('child_added', (snap) => {
-        const cand = snap.val();
-        if (cand && rtcPeer && rtcPeer.remoteDescription) {
-          rtcPeer.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        const body = document.createElement('div');
+        body.textContent = msg.text;
+
+        bubble.append(meta, body);
+        box?.appendChild(bubble);
+        if (box) box.scrollTop = box.scrollHeight;
+
+        if (!isMine && !isChatModalOpen) {
+          unreadChatCount += 1;
+          updateChatUI();
         }
       });
-      rtcSignalRefs.push(oppCandRef);
-
-      const oppSignalRef = db.ref(`chess_rooms/${code}/webrtc/signal_${oppColor}`);
-      oppSignalRef.on('value', async (snap) => {
-        const sig = snap.val();
-        if (!sig || !sig.sdp || !sig.ts || sig.ts <= lastProcessedTs || !rtcPeer) return;
-        lastProcessedTs = sig.ts;
-
-        try {
-          if (sig.type === 'offer') {
-            const offerCollision = isMakingOffer || rtcPeer.signalingState !== 'stable';
-            if (!polite && offerCollision) return;
-
-            if (offerCollision) {
-              await rtcPeer.setLocalDescription({ type: 'rollback' }).catch(() => {});
-            }
-            await rtcPeer.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
-            const answer = await rtcPeer.createAnswer();
-            await rtcPeer.setLocalDescription(answer);
-            await db.ref(`chess_rooms/${code}/webrtc/signal_${myColor}`).set({
-              type: 'answer',
-              sdp: answer.sdp,
-              ts: Date.now()
-            });
-          } else if (sig.type === 'answer') {
-            if (rtcPeer.signalingState === 'have-local-offer') {
-              await rtcPeer.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
-            }
-          }
-        } catch (err) {
-          console.error('WebRTC Signal handle error:', err);
-        }
-      });
-      rtcSignalRefs.push(oppSignalRef);
-
-      if (myColor === 'w') {
-        await sendRtcOffer(code, myColor);
-      }
     }
 
-    function cleanupVoiceAndRoomMusic() {
-      rtcSignalRefs.forEach(ref => { try { ref.off(); } catch (e) {} });
-      rtcSignalRefs = [];
-
-      if (roomMusicRef) {
-        try { roomMusicRef.off(); } catch (e) {}
-        roomMusicRef = null;
+    function cleanupRoomChat() {
+      if (roomChatRef) {
+        try { roomChatRef.off(); } catch (e) {}
+        roomChatRef = null;
       }
-
-      if (rtcPeer) {
-        try { rtcPeer.close(); } catch (e) {}
-        rtcPeer = null;
-      }
-
-      if (localMicStream) {
-        localMicStream.getTracks().forEach(t => t.stop());
-        localMicStream = null;
-      }
-
-      if (db && chessState.roomCode) {
-        db.ref(`chess_rooms/${chessState.roomCode}/voice_status/${chessState.myColor}`).remove().catch(() => {});
-      }
-
-      isMicMuted = true;
-      updateMicButtonUI();
-    }
-
-    /* =========================================================
-       12. MUSIK & RADIO ONLINE MABAR (KHUSUS PEMBUAT ROOM / HOST)
-       ========================================================= */
-    const ONLINE_MUSIC_STATIONS = [
-      { id: 'prambors', name: '📻 Prambors FM Jakarta (Hits)', url: 'https://22283.live.streamtheworld.com/PRAMBORS_FM.mp3' },
-      { id: 'delta',    name: '📻 Delta FM Indonesia (Pop)',   url: 'https://22283.live.streamtheworld.com/DELTA_FM.mp3' },
-      { id: 'female',   name: '📻 Female Radio (Santai)',       url: 'https://22283.live.streamtheworld.com/FEMALE_RADIO.mp3' },
-      { id: 'lofi',     name: '🎧 Lo-Fi Beats Chill 24/7',      url: 'https://streams.ilovemusic.de/iloveradio17.mp3' },
-      { id: 'chill',    name: '🎹 Chillhop & Piano Catur',      url: 'https://streams.ilovemusic.de/iloveradio10.mp3' },
-      { id: 'dangdut',  name: '💃 Radio Dangdut & Koplo',       url: 'https://stream.zeno.fm/4g21081884zuv' }
-    ];
-
-    let roomMusicRef = null;
-    let lastSyncedMusicTs = 0;
-    let currentPlayingMusicUrl = '';
-    let currentPlayingMusicTitle = '';
-
-    function canControlRoomMusic() {
-      if (chessState.mode !== 'online') return true;
-      return !!chessState.isHost;
-    }
-
-    function renderMusicStationList() {
-      const listEl = document.getElementById('music-station-list');
-      const hostBox = document.getElementById('music-host-controls');
-      const roleInfo = document.getElementById('music-role-info');
-      if (!listEl) return;
-
-      const isAllowed = canControlRoomMusic();
-      if (hostBox) hostBox.style.display = isAllowed ? 'block' : 'none';
-      if (roleInfo) {
-        roleInfo.textContent = isAllowed
-          ? (chessState.mode === 'online'
-              ? '👑 Kamu Pembuat Room: Pilih musik di bawah, otomatis diputar di HP lawan!'
-              : 'Pilih stasiun radio online atau tempel link MP3/Stream langsung.')
-          : '🔒 Hanya Pembuat Room (Host) yang dapat memilih & mengganti musik.';
-      }
-
-      listEl.innerHTML = ONLINE_MUSIC_STATIONS.map(st => {
-        const isActive = (currentPlayingMusicUrl === st.url);
-        return `
-          <div class="station-item ${isActive ? 'active' : ''} ${!isAllowed ? 'locked' : ''}"
-               onclick="selectMusicStation('${st.id}')">
-            <span>${st.name}</span>
-            <span>${isActive ? '🔊 Aktif' : (isAllowed ? '▶️' : '🔒')}</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openMusicModal() {
-      renderMusicStationList();
-      document.getElementById('music-modal').classList.add('show');
-    }
-
-    function closeMusicModal() {
-      document.getElementById('music-modal').classList.remove('show');
-    }
-
-    function selectMusicStation(stationId) {
-      if (!canControlRoomMusic()) {
-        alert('Hanya Pembuat Room (Host) yang bisa mengatur musik!');
-        return;
-      }
-      const st = ONLINE_MUSIC_STATIONS.find(s => s.id === stationId);
-      if (!st) return;
-      startAudioPlayback(st.url, st.name, false);
-    }
-
-    function playCustomAudioLink() {
-      if (!canControlRoomMusic()) {
-        alert('Hanya Pembuat Room (Host) yang bisa mengatur musik!');
-        return;
-      }
-      const raw = (document.getElementById('custom-audio-url')?.value || '').trim();
-      const matchUrl = raw.match(/https?:\/\/[^\s]+/);
-      const cleanUrl = matchUrl ? matchUrl[0] : '';
-      if (!cleanUrl) {
-        alert('Masukkan link MP3 atau URL Radio Stream yang valid (diawali https://)');
-        return;
-      }
-      startAudioPlayback(cleanUrl, '🎵 Musik Kustom Host', false);
-    }
-
-    function startAudioPlayback(url, title, fromRemoteSync = false) {
-      const audioEl = document.getElementById('room-bg-audio');
-      const nowPlayingEl = document.getElementById('music-now-playing');
-      if (!audioEl) return;
-
-      currentPlayingMusicUrl = url;
-      currentPlayingMusicTitle = title;
-
-      const vol = Number(document.getElementById('music-volume-slider')?.value || 45) / 100;
-      audioEl.volume = vol;
-      audioEl.src = url;
-
-      if (nowPlayingEl) nowPlayingEl.textContent = `Memuat: ${title}...`;
-      renderMusicStationList();
-
-      audioEl.play().then(() => {
-        if (nowPlayingEl) nowPlayingEl.textContent = `🔊 Diputar: ${title}`;
-        document.getElementById('btn-room-music')?.classList.add('music-btn-active');
-      }).catch(() => {
-        if (nowPlayingEl) {
-          nowPlayingEl.textContent = `⚠️ Ketuk layar/tombol lagi untuk mengizinkan suara: ${title}`;
-        }
-      });
-
-      if (!fromRemoteSync && chessState.mode === 'online' && chessState.isHost && db && chessState.roomCode) {
-        const ts = Date.now();
-        lastSyncedMusicTs = ts;
-        db.ref(`chess_rooms/${chessState.roomCode}/music`).set({
-          url: url,
-          title: title,
-          action: 'play',
-          updatedBy: currentGoogleUser?.uid || chessState.myColor,
-          updatedAt: ts
-        });
-      }
-    }
-
-    function stopRoomMusic(fromRemoteSync = false) {
-      if (!fromRemoteSync && !canControlRoomMusic()) {
-        alert('Hanya Pembuat Room (Host) yang bisa menghentikan musik!');
-        return;
-      }
-
-      const audioEl = document.getElementById('room-bg-audio');
-      const nowPlayingEl = document.getElementById('music-now-playing');
-      if (audioEl) {
-        audioEl.pause();
-        audioEl.removeAttribute('src');
-        audioEl.load();
-      }
-      currentPlayingMusicUrl = '';
-      currentPlayingMusicTitle = '';
-      if (nowPlayingEl) nowPlayingEl.textContent = 'Status: Tidak ada musik diputar';
-      document.getElementById('btn-room-music')?.classList.remove('music-btn-active');
-      renderMusicStationList();
-
-      if (!fromRemoteSync && chessState.mode === 'online' && chessState.isHost && db && chessState.roomCode) {
-        const ts = Date.now();
-        lastSyncedMusicTs = ts;
-        db.ref(`chess_rooms/${chessState.roomCode}/music`).set({
-          url: '',
-          title: '',
-          action: 'stop',
-          updatedBy: currentGoogleUser?.uid || chessState.myColor,
-          updatedAt: ts
-        });
-      }
-    }
-
-    function setLocalMusicVolume(val) {
-      const audioEl = document.getElementById('room-bg-audio');
-      if (audioEl) audioEl.volume = Number(val) / 100;
-    }
-
-    function setupRoomVoiceAndMusic(code, myColor) {
-      initWebRTCPeer(code, myColor);
-
-      if (roomMusicRef) roomMusicRef.off();
-      roomMusicRef = db.ref(`chess_rooms/${code}/music`);
-      roomMusicRef.on('value', (snap) => {
-        const m = snap.val();
-        if (!m || !m.updatedAt || m.updatedAt <= lastSyncedMusicTs) return;
-        lastSyncedMusicTs = m.updatedAt;
-
-        if (m.action === 'play' && m.url) {
-          startAudioPlayback(m.url, m.title || '📻 Musik Room', true);
-        } else if (m.action === 'stop') {
-          stopRoomMusic(true);
-        }
-      });
+      isChatModalOpen = false;
+      unreadChatCount = 0;
+      updateChatUI();
+      document.getElementById('chat-modal')?.classList.remove('show');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
